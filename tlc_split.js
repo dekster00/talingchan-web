@@ -6,7 +6,7 @@
 // "Failed loading file 'index.pck'"), it asks parts.json for the current list and uses that; failing that, it loads the
 // page again once.
 (function () {
-  const PARTS = {"index.pck": {"size": 77947488, "type": "application/octet-stream", "gzip": false, "parts": ["parts/index.207fdf7f3b.pck.0", "parts/index.207fdf7f3b.pck.1", "parts/index.207fdf7f3b.pck.2", "parts/index.207fdf7f3b.pck.3"]}, "index.wasm": {"size": 39514754, "type": "application/wasm", "gzip": true, "parts": ["parts/index.1cf7b291da.wasm.0"]}}; // "index.pck" -> {size, type, gzip, parts: [urls]}
+  const PARTS = {"index.pck": {"size": 77947760, "type": "application/octet-stream", "gzip": false, "parts": ["parts/index.484285b556.pck.0", "parts/index.484285b556.pck.1", "parts/index.484285b556.pck.2", "parts/index.484285b556.pck.3"]}, "index.wasm": {"size": 39514754, "type": "application/wasm", "gzip": true, "parts": ["parts/index.91116dd9f7.wasm.0"]}}; // "index.pck" -> {size, type, gzip, parts: [urls]}
   const orig = window.fetch.bind(window);
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
