@@ -6,7 +6,7 @@ import type { Brain, Ev } from './engine.ts';
 import {
   P, opp, power, mainActs, doAct, cloneSim, legalTargets, canAttack, attack, fx, canUseReact,
   flippedLife, critical, castMagic, keepValue, findCard, toExile, hasKw, helpersFor, colorsEn, shieldOptions, useShield, reactCands, battleActs,
-  linkActs, buffActs, applyBuff, isConstruct, rand, quiet, withDecider, costOf, isAvatarDef,
+  linkActs, buffActs, applyBuff, isConstruct, rand, quiet, withDecider, costOf, isAvatarDef, setPayBias,
 } from './engine.ts';
 import { value } from './cards.ts';
 
@@ -27,15 +27,16 @@ export const LEVELS: Level[] = ['easy', 'normal', 'hard'];
 // then only push on for the kill), key-unit priorities for attacks and React cards, a small opening board (1-2 Avatars)
 // against one-turn kills, hand building, and fair look-ahead (its own draws and the opponent's hidden cards are
 // shuffled in every look-ahead copy, so it never plans with cards it could not know).
-interface Tune { depth: number; beam: number; lifeW: number; exposeW: number; noise: number; stopChance: number; reactHold: number; reactSkip: number; lifeGuard: boolean; pro: boolean; handW: number; fair?: boolean; samples?: number; curve?: boolean; threatW?: number; landW?: number; opening?: boolean; reactPro?: boolean; pro2?: boolean; bsamples?: number }
+interface Tune { depth: number; beam: number; lifeW: number; exposeW: number; noise: number; stopChance: number; reactHold: number; reactSkip: number; lifeGuard: boolean; pro: boolean; handW: number; fair?: boolean; samples?: number; curve?: boolean; threatW?: number; landW?: number; opening?: boolean; reactPro?: boolean; pro2?: boolean; bsamples?: number; pro3?: boolean }
 const TUNE: Record<string, Tune> = {
   easy: { depth: 1, beam: 0, lifeW: 7, exposeW: 0.5, noise: 3, stopChance: 0.2, reactHold: 0, reactSkip: 0.5, lifeGuard: false, pro: false, handW: 0.6 },
   normal: { depth: 1, beam: 0, lifeW: 7, exposeW: 1, noise: 0, stopChance: 0, reactHold: 0, reactSkip: 0, lifeGuard: false, pro: false, handW: 0.6 },
-  hard: { depth: 2, beam: 4, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: true, handW: 0.8, fair: true, curve: true, threatW: 1, landW: 1, opening: true, reactPro: true, samples: 5, pro2: true, bsamples: 3 },
+  hard: { depth: 2, beam: 4, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: true, handW: 0.8, fair: true, curve: true, threatW: 1, landW: 1, opening: true, reactPro: true, samples: 5, pro2: true, bsamples: 3, pro3: true },
   hard0: { depth: 2, beam: 3, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: false, handW: 0.6 }, // the Hard of 2026-10-21 (tests)
 };
 TUNE.hard0f = { ...TUNE.hard0, fair: true }; // tests: the old Hard without peeking
-TUNE.hard2 = { ...TUNE.hard, beam: 3, samples: 3, bsamples: 1 }; // tests: the Hard of 2026-11-06 (before 2026-11-26 "make bot harder")
+TUNE.hard3 = { ...TUNE.hard, pro3: false }; // tests: the Hard of 2026-11-26 (before the patient play of 2026-11-28)
+TUNE.hard2 = { ...TUNE.hard3, beam: 3, samples: 3, bsamples: 1 }; // tests: the Hard of 2026-11-06 (before 2026-11-26 "make bot harder")
 TUNE.hard1 = { ...TUNE.hard2, pro2: false }; // tests: the Hard of 2026-10-26 (before the user's 2026-11-06 list)
 // tests only: BOT_X='{"fair":true,...}' makes level hardx = hard (or BOT_XBASE=hard0) plus those settings (node; never in the browser)
 try { const x = (globalThis as any).process?.env?.BOT_X; if (x) TUNE.hardx = { ...((globalThis as any).process?.env?.BOT_XBASE === 'hard0' ? TUNE.hard0 : TUNE.hard), ...JSON.parse(x) }; } catch { /* no env */ }
@@ -106,6 +107,14 @@ export function evaluate(g: Game, me: PID): number {
   const exposed = Math.max(0, o.avatars.length - my.avatars.length);
   s -= exposed * (2 + flippedLife(my)) * T.exposeW;
   if (my.deck.length < 6) s -= (6 - my.deck.length) * 2;
+  if (T.pro3) {
+    // user 2026-11-28 (patient bot): the first LIFE hits are cheap while the hand is small (each one is a card in hand),
+    // and a hand of 4-6 cards is the fuel for the swing back
+    const fl = flippedLife(my);
+    if (fl <= 2 && my.hand.length < 6) s += 0.45 * T.lifeW * fl;
+    s += 0.9 * Math.min(6, my.hand.length);
+    for (const c of my.hand) if (isReactCard(c)) s += 1.5;
+  }
   if (T.pro2) {
     // keep React cards in hand to answer the opponent
     for (const c of my.hand) if (isReactCard(c)) s += 1.2;
@@ -220,6 +229,8 @@ function scoreAfter(g: Game, me: PID): number {
 const Classic: Brain = {
   main(g, me) {
     let summons = 0;
+    // user 2026-11-28: going second against an empty field, pass the first turn and keep the full hand
+    if (T.pro3 && g.turn === 2 && g.first !== me && P(g, opp(me)).avatars.length === 0) return;
     const opening = !!T.opening && g.turn <= 2; // pro: the first turn puts down 1-2 Avatars, not the whole hand (one-turn kills)
     for (let it = 0; it < 30 && g.winner === null; it++) {
       // v14 features item 2: form every คู่หู / [Link] pair that is available (greedy)
@@ -430,9 +441,10 @@ function reactStakes(g: Game, me: PID, ev: Ev): number {
 }
 
 /** A bot brain for a level. Each call sets the tuning used by evaluate() and the helpers above. */
-export function makeBot(level: Level | 'hard0' | 'hard0f' | 'hardx' | 'hard1' | 'hard2' = 'normal'): Brain {
+export function makeBot(level: Level | 'hard0' | 'hard0f' | 'hardx' | 'hard1' | 'hard2' | 'hard3' = 'normal'): Brain {
   const tune = TUNE[level] || TUNE.normal;
-  const run = <R>(fn: () => R): R => { const prev = T; T = tune; try { return fn(); } finally { T = prev; } };
+  const bias = tune.pro3 ? (g: Game, p: PID, c: Card) => (isReactCard(c) ? 8 : 0) - 0.4 * c.def.gem : null;
+  const run = <R>(fn: () => R): R => { const prev = T; T = tune; const pb = setPayBias(bias); try { return fn(); } finally { T = prev; setPayBias(pb); } };
   return {
     main: (g, me) => run(() => Classic.main(g, me)),
     battle: (g, me) => run(() => Classic.battle(g, me)),

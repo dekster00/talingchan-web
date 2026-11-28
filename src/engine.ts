@@ -978,7 +978,11 @@ export function payOk(g: Game, cards: Card[], cost: number, forCard: Card | null
   return true;
 }
 // linkbot item 2a: เพนกวิ้น ฮัท is paid as GEM only when no other payment works (while its once-per-game ability is unused)
-function payKeep(g: Game, p: PID, c: Card): number { return c.def.name === 'เพนกวิ้น ฮัท' && !P(g, p).onceGame['เพนกวิ้น'] ? 1000 : 0; }
+function payKeep(g: Game, p: PID, c: Card): number { return (c.def.name === 'เพนกวิ้น ฮัท' && !P(g, p).onceGame['เพนกวิ้น'] ? 1000 : 0) + (PAY_BIAS ? PAY_BIAS(g, p, c) : 0); }
+// 2026-11-26 (user: bot keeps React cards to counter, pays with big-GEM cards): the thinking bot adds its own keep
+// value to the default payment while it plays (bot.ts sets it around each brain call; null = the plain rule).
+let PAY_BIAS: ((g: Game, p: PID, c: Card) => number) | null = null;
+export function setPayBias(fn: ((g: Game, p: PID, c: Card) => number) | null) { const prev = PAY_BIAS; PAY_BIAS = fn; return prev; }
 // ---------- GEM from Hell (bugfix13, user design 2026-11-06) ----------
 // Some cards let Hell cards pay GEM; a Hell card paid this way is exiled (payCard), never discarded.
 //  - BT12-039 แม่นางลิ on our Avatar Zone (FX.hellPayFor): summoning a ต่างชาติ "ลิโป้", any number of Hell cards with
