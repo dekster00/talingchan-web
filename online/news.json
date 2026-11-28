@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-11-28",
+   "title": "Easier Modifications and Scout · สวมใส่และสอดแนมง่ายขึ้น",
+   "lines": [
+    "Wearing a Modification card now takes one click on the Avatar. During a scout, the cards no longer cover the CONFIRM button. · สวมใส่การ์ด Modification คลิกที่ Avatar ครั้งเดียวก็พอ และตอนสอดแนม การ์ดจะไม่บังปุ่ม CONFIRM อีกต่อไป"
+   ]
+  },
+  {
+   "date": "2026-11-28",
    "title": "Patient Hard bot · บอทระดับยากใจเย็นขึ้น",
    "lines": [
     "The Hard bot plays more patiently: it keeps React cards to counter, pays with big-GEM cards, and waits to build a hand before striking back. · บอทระดับยากเล่นใจเย็นขึ้น เก็บการ์ดรีแอคชันไว้สวน จ่ายด้วยการ์ดเจมเยอะ และรอสะสมการ์ดบนมือก่อนสวนกลับ"
