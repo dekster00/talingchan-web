@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-11-28",
+   "title": "Patient Hard bot · บอทระดับยากใจเย็นขึ้น",
+   "lines": [
+    "The Hard bot plays more patiently: it keeps React cards to counter, pays with big-GEM cards, and waits to build a hand before striking back. · บอทระดับยากเล่นใจเย็นขึ้น เก็บการ์ดรีแอคชันไว้สวน จ่ายด้วยการ์ดเจมเยอะ และรอสะสมการ์ดบนมือก่อนสวนกลับ"
+   ]
+  },
+  {
    "date": "2026-11-27",
    "title": "Card fixes · แก้การ์ด",
    "lines": [
