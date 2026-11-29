@@ -3,6 +3,14 @@
  "updates": [
   {
    "date": "2026-11-29",
+   "title": "Deck editor and character select · หน้าจัดเด็คและเลือกตัวละคร",
+   "lines": [
+    "Deck editor: cards now sort by date by default, newest set first (CC03, BT12, B2SA, B2SB…). · หน้าจัดเด็ค: เรียงการ์ดตามวันออกเป็นค่าเริ่มต้น ชุดใหม่สุดขึ้นก่อน (CC03, BT12, B2SA, B2SB…)",
+    "Character select: your profile sits top right, and the characters you own come first. Click one to play as it. · หน้าเลือกตัวละคร: โปรไฟล์อยู่มุมขวาบน ตัวละครที่มีแล้วอยู่ก่อน คลิกเพื่อเปลี่ยนตัวละคร"
+   ]
+  },
+  {
+   "date": "2026-11-29",
    "title": "Bot win rewards fixed · แก้รางวัลชนะบอท",
    "lines": [
     "Winning against the bot now gives EXP and coins again, and the daily bot EXP limit is 3x higher (1,200). · ชนะบอทได้ EXP และเหรียญแล้ว และเพดาน EXP จากบอทต่อวันเพิ่มเป็น 1,200"
