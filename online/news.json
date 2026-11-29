@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-11-29",
+   "title": "Bot win rewards fixed · แก้รางวัลชนะบอท",
+   "lines": [
+    "Winning against the bot now gives EXP and coins again, and the daily bot EXP limit is 3x higher (1,200). · ชนะบอทได้ EXP และเหรียญแล้ว และเพดาน EXP จากบอทต่อวันเพิ่มเป็น 1,200"
+   ]
+  },
+  {
+   "date": "2026-11-29",
    "title": "Card fixes · แก้การ์ด",
    "lines": [
     "ทริสทัน อัศวินโต๊ะกลมแห่งความแม่นยำ and แมลงปอแจ๊ค have colorless GEM. จอมมาร can send any card on the field to Hell. THE END + คริติคอล ไมเกรน deals 1 LIFE damage for every Avatar destroyed, and THE END now goes to Hell after use, so its Hell ability works the same turn. · ทริสทัน อัศวินโต๊ะกลมแห่งความแม่นยำ และ แมลงปอแจ๊ค มี GEM ไร้สี / จอมมาร ส่งการ์ดบนสนามได้ทุกประเภทลงนรก / THE END + คริติคอล ไมเกรน ทำความเสียหาย LIFE ตามจำนวน Avatar ที่ทำลาย และ THE END ลงนรกหลังใช้ จึงใช้ความสามารถจากนรกได้ในเทิร์นเดียวกัน"
