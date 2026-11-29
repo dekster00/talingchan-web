@@ -1,5 +1,8 @@
 // Card effects for BT06, KD00, KD01, KD04, PRE0, PRMO, ODY1 (cards not coded in cards.ts / cards2.ts).
 // Approximations are marked "approx:". A power change with no duration printed lasts while the card stays on the field.
+import { killInFight as killInFightG4, silenced as silencedG4 } from '../engine.ts'; // 2026-11-29 THE END
+import { SHARED as SHARED_G4 } from '../cards.ts';
+SHARED_G4.afterFight.push((g, att, target) => { if (att.f.theEnd === g.turn && target && !silencedG4(g, att)) theEndAll(g, att, target); });
 import { rollDie } from '../engine.ts';
 import type { Card, Def, Game, PID } from '../types.ts';
 import type { Ev } from '../engine.ts';
@@ -181,7 +184,10 @@ function theEndAll(g: Game, att: Card, target: Card) {
   log(g, `THE END: ${att.def.name} fights ${others.map((d) => d.def.name).join(', ')} at once`);
   let dies = false;
   const lose = others.filter((d) => { const pd = power(g, d); if (pd >= pa) dies = true; return pd <= pa; });
-  for (const d of lose) destroy(g, d, p, false, { battle: true });
+  const won = new Set(lose.filter((d) => power(g, d) < pa));
+  // user 2026-11-29: each Avatar it destroys counts as destroyed by it in battle, so its "on kill" (คริติคอล ไมเกรน's LIFE
+  // damage) runs once per Avatar; it applies before the attacker's own destruction (all at the same time)
+  for (const d of lose) { if (won.has(d) && P(g, p).avatars.includes(att)) killInFightG4(g, att, d, p); else destroy(g, d, p, false, { battle: true }); }
   if (dies) destroy(g, att, o, false, { battle: true });
 }
 // พระนารายณ์ swap from hand "after a battle where a พระนารายณ์ destroyed an opposing Avatar".
@@ -1107,22 +1113,17 @@ Object.assign(FX, {
   },
   'สุดยอดท่าไม้ตายผู้กล้า THE END': {
     keep: 4,
-    // v14 ruling: works for every Avatar named "ไมเกรน" (ติดชื่อ). The card stays in our Magic Zone until the End Phase and
-    // carries the granted ability: when that ไมเกรน attacks an Avatar, after its fight it also fights every other opposing
-    // Avatar at once (approx: the main fight resolves first). Milled or scouted (FX.onScouted) by a
+    // v14 ruling: works for every Avatar named "ไมเกรน" (ติดชื่อ). The granted ability: when that ไมเกรน attacks an Avatar,
+    // after its fight it also fights every other opposing Avatar at once (approx: the main fight resolves first). Milled or scouted (FX.onScouted) by a
     // ไมเกรน Avatar's ability: back to hand.
-    stayMz: true,
+    // user 2026-11-29: a Normal Magic: it goes to Hell after it resolves (so its "สั่งใช้ เนรเทศ การ์ดใบนี้ในนรก" can be used
+    // the same turn); the granted fight stays on the chosen ไมเกรน (t.f.theEnd, AFTER_FIGHT_GRANTS below)
     // bugfix13: the text only needs a ไมเกรน on our Avatar Zone (the bot still waits for a useful attack)
     canCast: (g: Game, p: PID) => P(g, p).avatars.some(migraine) && (decideB13(g, p, () => humanDecidingB13(g)) || (g.turn > 1 && P(g, p).avatars.some((a) => migraine(a) && !a.asleep) && P(g, opp(p)).avatars.length >= 2)),
     resolve: (g: Game, p: PID, c: Card) => {
       const t = best(P(g, p).avatars.filter(migraine), (a) => power(g, a) - (a.asleep ? 100 : 0));
-      if (t) { t.f.theEnd = g.turn; c.f.theEndOn = t.uid; c.f.theEndT = g.turn; grantGet(g, t, 'THE END: ต่อสู้กับ Avatar ฝ่ายตรงข้ามทุกใบพร้อมกัน (จนจบเทิร์น)', g.turn); }
+      if (t) { t.f.theEnd = g.turn; grantGet(g, t, 'THE END: ต่อสู้กับ Avatar ฝ่ายตรงข้ามทุกใบพร้อมกัน (จนจบเทิร์น)', g.turn); }
     },
-    afterFight: (g: Game, c: Card, att: Card, target: Card | null) => {
-      if (c.f.theEndT !== g.turn || att.uid !== c.f.theEndOn || att.f.theEnd !== g.turn || !target) return;
-      theEndAll(g, att, target);
-    },
-    endPhase: (g: Game, c: Card) => { const pl = P(g, c.ctrl); if (pl.mz.includes(c)) { detach(g, c); c.f = {}; P(g, c.owner).hell.push(c); } },
     onMilled: (g: Game, c: Card, p: PID, v: boolean, info?: any) => {
       if (info && info.src && isA(info.src) && migraine(info.src) && P(g, p).hell.includes(c)) { detach(g, c); P(g, p).hand.push(c); log(g, 'THE END returns to hand (milled by a ไมเกรน)'); }
     },

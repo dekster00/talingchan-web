@@ -352,7 +352,8 @@ export const cancel = (g: Game, p: PID, c: Card, ev: Ev) => { ev.cancelled = tru
  *  register rules at load time. */
 export const RULES: Record<string, RuleDef> = {};
 /** 2026-11-27: shared helpers set by a later fx file (fx/g6.ts sets fieldDestroy), so earlier files can call them without an import cycle. */
-export const SHARED: { fieldDestroy?: (g: Game, p: PID, optional: boolean, title?: string, exclude?: Card | null) => boolean } = {};
+export const SHARED: { fieldDestroy?: (g: Game, p: PID, optional: boolean, title?: string, exclude?: Card | null) => boolean;
+  afterFight: ((g: Game, att: Card, target: Card | null) => void)[] } = { afterFight: [] }; // afterFight: granted "after this fight" abilities (THE END)
 export const FX: Record<string, Fx> = {
   // ===== นินจา deck =====
   'พรของอิศวร': {

@@ -1,7 +1,7 @@
 // Rules engine for Battle of Talingchan. Pure data state + functions.
 // Card effects live in cards.ts; decisions are delegated to a Brain (bot.ts).
 import type { Card, Def, Game, Player, PID, MagicKind, Life, GemColor, LifeSpec } from './types.ts';
-import { FX, value, worstN } from './cards.ts';
+import { FX, value, worstN, SHARED as SHARED_E } from './cards.ts';
 import type { HandAct } from './cards.ts'; // bugfix1
 import './cards2.ts';
 import './fx/index.ts';
@@ -1644,6 +1644,8 @@ let FIGHT = 0;
 /** bugfix10 (user 2026-11-03): uid of the Avatar being destroyed in battle by an Avatar whose FX.killFirst is set
  *  (สวีนนีย์): its "on kill" goes before the victim's own คำสั่งเสีย (the มะม่วง "to our Magic Zone" deathcries check this). */
 export let KILL_FIRST = -1;
+/** 2026-11-29 (THE END): a fight result applied by an effect's own fight: the winner's "on kill" runs as after a battle. */
+export function killInFight(g: Game, winner: Card, loser: Card, by: PID) { FIGHT++; try { killed(g, winner, loser, by); } finally { FIGHT--; } }
 function killed(g: Game, winner: Card, loser: Card, by: PID) {
   const lp = loser.def.power, lpow = power(g, loser);
   const wf0 = fx(winner);
@@ -2263,6 +2265,7 @@ function phaseWatch(g: Game, h: 'startBattle' | 'eachEndPhase' | 'mainStart') {
 }
 /** FX.afterFight of every card in play once a fight (or an attack on LIFE: target null) is over. */
 function fightWatch(g: Game, att: Card, target: Card | null) {
+  for (const h of SHARED_E.afterFight) { if (g.winner !== null) return; h(g, att, target); } // 2026-11-29: granted by a card already in Hell (THE END)
   for (const s of hookSources(g, 'afterFight', false)) {
     if (g.winner !== null) return;
     if (!silenced(g, s) && fieldZone(g, s)) decide(g, s.ctrl, () => withSource(s, () => fx(s).afterFight!(g, s, att, target)));

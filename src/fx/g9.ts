@@ -786,7 +786,8 @@ Object.assign(FX, {
         c.f.armyN = n; // POWER ตั้งต้น = the number returned
         log(g2, `${c.def.name}: ${n} "กองทัพปีศาจ" back to the Deck, base POWER ${n}`);
         for (let k = 0; k < Math.floor(n / 5); k++) {
-          const ts = g2.p.flatMap((q) => [...q.avatars, ...q.mz]).filter((x) => x !== c);
+          // user 2026-11-29: "การ์ดบนสนาม 1 ใบ" = any card on the field (Avatar, Construct, Magic Zone card, worn card, Land)
+          const ts = [...g2.p.flatMap((q) => [...q.avatars, ...q.avatars.flatMap((a) => a.mods), ...q.mz]), ...(g2.land ? [g2.land] : [])].filter((x) => x !== c);
           const t = pickN(ts, 1, (x) => (x.ctrl === p ? -10 : value(g2, x)), { optional: true, title: `${c.def.name}: send a card on the field to Hell (${k + 1})` })[0];
           if (!t || (t.ctrl === p && !humanSeat(g2, p))) break;
           if (toHell(g2, t, { by: p })) log(g2, `${c.def.name}: ${t.def.name} goes to Hell`);

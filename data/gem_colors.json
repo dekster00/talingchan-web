@@ -4496,7 +4496,7 @@
   "req": null
  },
  "PRMO-075": {
-  "gemColor": "blue",
+  "gemColor": "colorless",
   "req": null
  },
  "PRMO-076": {
@@ -6096,6 +6096,206 @@
   "req": null
  },
  "BT12-039": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "PRMO-153-A": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-153-B": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-141": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-142": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-143": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "PRMO-151": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-154-A": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-154-B": {
+  "gemColor": "green",
+  "req": null
+ },
+ "PRMO-155": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "PRMO-156": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "PRMO-148": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "STOR-001": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "APFD-001": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "APFD-002": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SA-006": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "B2SA-007": {
+  "gemColor": "green",
+  "req": null
+ },
+ "B2SA-008": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SA-009": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SA-010": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SB-002": {
+  "gemColor": "red",
+  "req": null
+ },
+ "B2SB-003": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SB-005": {
+  "gemColor": "green",
+  "req": null
+ },
+ "B2SB-006": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "B2SB-007": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-024": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-025": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-026": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-027": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-028": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-029": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-030": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-031": {
+  "gemColor": "blue",
+  "req": null
+ },
+ "CC03-032": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-033": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-034": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-035": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-036": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-037": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-038": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-039": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-040": {
+  "gemColor": "green",
+  "req": null
+ },
+ "CC03-051": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-052": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-053": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-054": {
+  "gemColor": "green",
+  "req": null
+ },
+ "CC03-055": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-056": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-057": {
+  "gemColor": "purple",
+  "req": null
+ },
+ "CC03-058": {
+  "gemColor": "colorless",
+  "req": null
+ },
+ "CC03-059": {
   "gemColor": "colorless",
   "req": null
  }

@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-11-29",
+   "title": "Card fixes · แก้การ์ด",
+   "lines": [
+    "ทริสทัน อัศวินโต๊ะกลมแห่งความแม่นยำ and แมลงปอแจ๊ค have colorless GEM. จอมมาร can send any card on the field to Hell. THE END + คริติคอล ไมเกรน deals 1 LIFE damage for every Avatar destroyed, and THE END now goes to Hell after use, so its Hell ability works the same turn. · ทริสทัน อัศวินโต๊ะกลมแห่งความแม่นยำ และ แมลงปอแจ๊ค มี GEM ไร้สี / จอมมาร ส่งการ์ดบนสนามได้ทุกประเภทลงนรก / THE END + คริติคอล ไมเกรน ทำความเสียหาย LIFE ตามจำนวน Avatar ที่ทำลาย และ THE END ลงนรกหลังใช้ จึงใช้ความสามารถจากนรกได้ในเทิร์นเดียวกัน"
+   ]
+  },
+  {
    "date": "2026-11-28",
    "title": "Easier Modifications and Scout · สวมใส่และสอดแนมง่ายขึ้น",
    "lines": [
