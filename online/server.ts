@@ -904,7 +904,7 @@ http.createServer(async (req, res) => {
         const t = BOT_TICKETS.get(String(b.ticket || ''));
         if (!t || t.acct !== a.id) return send(res, 400, { error: 'This game was not started for rewards.' });
         BOT_TICKETS.delete(String(b.ticket));
-        if (Date.now() - t.at < Eco.BOT.minSecs * 1000 || Number(b.turns) < 3) return send(res, 200, { xp: 0, coins: 0, note: 'Too short for rewards. · เกมสั้นเกินไป' });
+        if (Date.now() - t.at < Eco.BOT.minSecs * 1000 || (Number(b.turns) > 0 && Number(b.turns) < 3)) return send(res, 200, { xp: 0, coins: 0, note: 'Too short for rewards. · เกมสั้นเกินไป' });
         const gr: any = Eco.gameReward(a, { pvp: false, won: !!b.won, bot: t.level, color: t.color, coinsOk: t.coinsOk });
         if (b.won) { const pc = Eco.botPromo(pr, CAT); gr.promos = pc ? [pc] : []; } // 20% Common promo per bot win
         return done(gr);
@@ -929,7 +929,7 @@ http.createServer(async (req, res) => {
       if (p === '/me/botgame' && req.method === 'POST') {
         const level = ['easy', 'normal', 'hard'].includes(String(b.level)) ? String(b.level) : 'normal';
         const last = BOT_LAST.get(a.id) || 0, lvBefore = levelOf(a.xp).level;
-        if (Date.now() - last < Eco.BOT.minSecs * 1000 || Number(b.turns) < 3 || pr.bot.games >= Eco.BOT.maxGames) return send(res, 200, { xpGain: 0, coins: 0, ...levelOf(a.xp), leveledUp: false, note: 'No rewards for this game. · ไม่ได้รางวัลเกมนี้' });
+        if (Date.now() - last < Eco.BOT.minSecs * 1000 || (Number(b.turns) > 0 && Number(b.turns) < 3) || pr.bot.games >= Eco.BOT.maxGames) return send(res, 200, { xpGain: 0, coins: 0, ...levelOf(a.xp), leveledUp: false, note: 'No rewards for this game. · ไม่ได้รางวัลเกมนี้' });
         BOT_LAST.set(a.id, Date.now());
         const c = b.deck ? cleanDeck(b.deck) : { deck: null as any };
         // a Bo3 match sends its games together: {games:[true,false,true]} (up to 3), each paid like one game

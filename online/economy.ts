@@ -26,7 +26,7 @@ export const PVP = { win: { xp: 100, coins: 700 }, loss: { xp: 40, coins: 20 }, 
 export const BOT = {
   win: { hard: { xp: 60, coins: 500 }, normal: { xp: 40, coins: 500 }, easy: { xp: 20, coins: 500 } } as Record<string, { xp: number; coins: number }>,
   loss: { xp: 10, coins: 5 },
-  capXp: 400, capCoins: 3000, duelCoinsDay: 3000, maxGames: 40, // duelCoinsDay: user 2026-11-26, at most 3,000 coins a day from duels (bot + player)
+  capXp: 1200, capCoins: 3000, duelCoinsDay: 3000, maxGames: 40, // duelCoinsDay: user 2026-11-26, at most 3,000 coins a day from duels (bot + player)
   minSecs: Number(process.env.BOT_MIN_SECS ?? 60), // BOT_MIN_SECS: tests only
 };
 export const LEVEL_REWARD = (lv: number): Gain => ({ coins: 100, tickets: 1 + (lv % 5 === 0 ? 2 : 0), packs: { PRMO: 1 } });
