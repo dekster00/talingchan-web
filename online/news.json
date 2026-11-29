@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-11-29",
+   "title": "One-click targets, LIFE bars · เลือกเป้าคลิกเดียว แถบ LIFE",
+   "lines": [
+    "Choosing a target on the field is now one click (no extra CONFIRM). The LIFE bars moved a little outward and tilt the other way. · เลือกเป้าหมายบนสนามคลิกครั้งเดียวก็พอ (ไม่ต้องกด CONFIRM ซ้ำ) แถบ LIFE ขยับออกด้านข้างเล็กน้อยและเอียงกลับด้าน"
+   ]
+  },
+  {
+   "date": "2026-11-29",
    "title": "Deck editor and character select · หน้าจัดเด็คและเลือกตัวละคร",
    "lines": [
     "Deck editor: cards now sort by date by default, newest set first (CC03, BT12, B2SA, B2SB…). · หน้าจัดเด็ค: เรียงการ์ดตามวันออกเป็นค่าเริ่มต้น ชุดใหม่สุดขึ้นก่อน (CC03, BT12, B2SA, B2SB…)",
