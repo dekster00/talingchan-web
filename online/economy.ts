@@ -199,11 +199,13 @@ export const missionsView = (p: Prog) => p.daily.missions.map((m) => ({ ...m, ..
 // Owning a card = owning any print with that name (same-name cards are the same card in this game).
 export function ownedByName(p: Prog, cat: Catalog) {
   const by = new Map<string, number>();
+  if (FREE_ALL) { for (const nm of cat.nameOf.values()) by.set(nm, 99); return by; }
   for (const [code, n] of Object.entries(p.cards)) { const nm = cat.nameOf.get(code); if (nm) by.set(nm, (by.get(nm) || 0) + n); }
   return by;
 }
 // The cards of a deck the player doesn't own enough of ([] = fully owned). LIFE cards and tokens are free.
 export function missingCards(p: Prog, cat: Catalog, deck: any): { name: string; need: number; have: number }[] {
+  if (FREE_ALL) return [];
   const need = new Map<string, number>();
   for (const c of [...(deck.main || []), ...(deck.side || [])]) {
     const row = cat.byCode.get(String(c.print));
@@ -478,6 +480,9 @@ export const FRIEND_MAX = 100;
 // (Same ids as godot/characters/characters.json.)
 // user 2026-11-06: every character costs 2,000 coins (c51 stays free).
 export const FREE_CHAR = 'c51';
+// user 2026-12-15: no shop and no items; every card and every character is free for every player (Ranked too).
+// FREE_ALL=0 brings back owned cards/characters and the shop; players' bought cards, packs and coins are kept either way.
+export const FREE_ALL = process.env.FREE_ALL !== '0';
 export const CHARACTERS: { id: string; name: string; price: number }[] = [
   { id: 'c51', name: "แก๊งSUPER CARD", price: 0 },
   { id: 'c01', name: "สุครีพ", price: 2000 },
@@ -534,7 +539,9 @@ export const CHARACTERS: { id: string; name: string; price: number }[] = [
   { id: 'c52', name: "agent smooth", price: 2000 },
 ];
 const CHAR_BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
-export function charsOf(p: Prog): string[] { const pp = p as any; pp.chars ??= [FREE_CHAR]; if (!pp.chars.includes(FREE_CHAR)) pp.chars.unshift(FREE_CHAR); return pp.chars; }
+export function charsOf(p: Prog): string[] {
+  if (FREE_ALL) return CHARACTERS.map((c) => c.id);
+  const pp = p as any; pp.chars ??= [FREE_CHAR]; if (!pp.chars.includes(FREE_CHAR)) pp.chars.unshift(FREE_CHAR); return pp.chars; }
 export function charShop(p: Prog) { const own = charsOf(p); return CHARACTERS.map((c) => ({ ...c, owned: own.includes(c.id) })); }
 export function buyCharacter(p: Prog, id: string) {
   const c = CHAR_BY_ID.get(id);
@@ -548,7 +555,7 @@ export function buyCharacter(p: Prog, id: string) {
 // the character a player may use: owned (or the free one); unknown/unowned -> c51
 export function usableChar(p: Prog | null, want: string): string {
   if (!CHAR_BY_ID.has(want)) return FREE_CHAR;
-  if (want === FREE_CHAR) return want;
+  if (want === FREE_CHAR || FREE_ALL) return want;
   return p && charsOf(p).includes(want) ? want : FREE_CHAR;
 }
 

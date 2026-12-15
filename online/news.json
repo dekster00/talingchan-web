@@ -3,6 +3,14 @@
  "updates": [
   {
    "date": "2026-12-15",
+   "title": "Every card and character is free · การ์ดและตัวละครทุกตัวฟรี",
+   "lines": [
+    "The shop is closed: every card and every character is free for everyone, Ranked included. · ปิดร้านค้าแล้ว การ์ดและตัวละครทุกตัวใช้ได้ฟรีสำหรับทุกคน รวมถึงแรงค์",
+    "Log in to share your decks with the community, and browse decks other players shared. · เข้าสู่ระบบเพื่อแชร์เด็คให้ชุมชน และดูเด็คที่ผู้เล่นคนอื่นแชร์"
+   ]
+  },
+  {
+   "date": "2026-12-15",
    "title": "More card fixes · แก้การ์ดเพิ่ม",
    "lines": [
     "Card fixes: สวีนนีย์ no longer takes an Avatar whose คำสั่งเสีย activated; แมลงปอมีพิษ can destroy any Avatar Cost 4 or less (มายา too); ยานรายการ เถียงทันหน่วง draws the turn พี่หน่วง is used; ไปเลยมอนตี้ can't hit an Avatar protected by วีรชนชีวภาพ; เชาว์ปัญญาลิง can now be used when an opposing Avatar attacks or its End Phase effect starts. · แก้การ์ด: สวีนนีย์ ไม่ยึด Avatar ที่ใช้คำสั่งเสียแล้ว; แมลงปอมีพิษ ทำลาย Avatar Cost 4 หรือต่ำกว่าได้ทุกใบ (รวม มายา); ยานรายการ เถียงทันหน่วง จั่วได้ในเทิร์นที่ใช้ พี่หน่วง; ไปเลยมอนตี้ ใช้กับ Avatar ที่ได้รับผลจาก วีรชนชีวภาพ ไม่ได้; เชาว์ปัญญาลิง ใช้ได้ตอนฝ่ายตรงข้ามประกาศโจมตีและตอนเอฟเฟค End Phase จะทำงาน"

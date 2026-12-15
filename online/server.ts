@@ -22,6 +22,7 @@ import { CARDS, loadDefs, loadDeck, validateDeck, banlistErrors } from '../src/s
 import { Store, levelOf, usingSupabase, type Account, type DeckMap } from './accounts.ts';
 import * as Eco from './economy.ts';
 import * as Backup from './backup.ts';
+import * as Shared from './shared_decks.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -343,7 +344,7 @@ function homeView(a: Account, extra: any = {}) {
     rank: { ...t, div: t.step, pts: a.rank_pts, season: a.season, games: p.rank.games, wins: p.rank.wins, best: Eco.tierOf(p.rank.best).name, last: p.rank.last || null },
     stats: { wins: a.wins, losses: a.losses, draws: a.draws },
     cards: { kinds: Object.keys(p.cards).length, total: Object.values(p.cards).reduce((x, y) => x + y, 0) }, packsOpened: p.packs,
-    starters: p.starters, starterSlots, icons: p.icons, nameplate: Eco.bannerView(a), inv: (p as any).inv || {}, chars: Eco.charsOf(p), profile: profileCard(undefined, a),
+    allFree: Eco.FREE_ALL, starters: p.starters, starterSlots, icons: p.icons, nameplate: Eco.bannerView(a), inv: (p as any).inv || {}, chars: Eco.charsOf(p), profile: profileCard(undefined, a),
     weekly: { canDraw: (p as any).weekly !== Eco.weekOf() }, friendRequests: Eco.friendsOf(p).in.length,
     badges: { login: login.canClaim, missions: missions.filter((m) => m.got >= m.n && !m.claimed).length, freePack: !p.daily.freePack, shop: !p.daily.freePack, starter: p.starters.length < starterSlots, newCards: 0 },
     // flat fields for the Godot hub (Game modes thread): same values as above
@@ -740,11 +741,15 @@ http.createServer(async (req, res) => {
   p = p.slice('/online'.length) || '/';
   const ip = ipOf(req);
   try {
-    if (p === '/ping' || p === '/') return send(res, 200, { ok: true, game: 'Battle of Talingchan', version: VERSION, online: online().length, rooms: ROOMS.size, googleLogin: GOOGLE, discordLogin: !!(DC_ID && DC_SECRET && PUBLIC_URL), accounts: usingSupabase ? 'cloud' : 'local', economy: economyOn() });
+    if (p === '/ping' || p === '/') return send(res, 200, { ok: true, game: 'Battle of Talingchan', version: VERSION, allFree: Eco.FREE_ALL, sharedDecks: true, online: online().length, rooms: ROOMS.size, googleLogin: GOOGLE, discordLogin: !!(DC_ID && DC_SECRET && PUBLIC_URL), accounts: usingSupabase ? 'cloud' : 'local', economy: economyOn() });
     if (p === '/shop/packs') return send(res, 200, { packs: Eco.packInfo(CAT), price: Eco.PRICE });
     if (p === '/ranked/leaderboard') { const lb = await leaderboard(); return send(res, 200, { season: lb.season, top: lb.top, tiers: Eco.TIERS }); }
     if (p === '/privacy') return send(res, 200, PRIVACY, 'text/html; charset=utf-8');
     if (p === '/news') return send(res, 200, newsFeed());
+    // public shared decks (user 2026-12-15): anyone can browse; sharing needs a logged-in account (/me/decks/share)
+    if (p === '/decks/public') { const sp = url.searchParams; return send(res, 200, Shared.list({ sort: sp.get('sort') || 'new', color: sp.get('color') || '', q: (sp.get('q') || '').slice(0, 40), by: sp.get('by') || '', offset: Number(sp.get('offset')) || 0, limit: Number(sp.get('limit')) || 50 })); }
+    if (p.startsWith('/decks/public/')) { const d = Shared.view(p.slice('/decks/public/'.length)); return d ? send(res, 200, d) : send(res, 404, { error: 'No such shared deck. · ไม่พบเด็คนี้' }); }
+    if (p === '/admin/decks/remove' && req.method === 'POST' && ADMIN_KEY && url.searchParams.get('key') === ADMIN_KEY) return send(res, 200, Shared.unshare('', String(url.searchParams.get('id') || ''), '', true));
     if (p === '/replay') { const r = await STORE.replay(String(url.searchParams.get('id') || '')); return r ? send(res, 200, r) : send(res, 404, { error: 'No such replay. · ไม่พบรีเพลย์' }); }
     if (p === '/bugreport' && req.method === 'POST') {
       if (limited('bug:' + ip, 5, 600000)) return send(res, 429, { error: 'Thanks! Please wait a few minutes before the next report.' });
@@ -881,6 +886,8 @@ http.createServer(async (req, res) => {
       const pr = Eco.prog(a);
       const b = req.method === 'POST' ? await readBody(req) : {};
       const done = async (out: any, code = 200) => { if (!out.error) await STORE.save(a); return send(res, out.error ? 400 : code, out); };
+      if (Eco.FREE_ALL && (['/me/shop/packs', '/me/shop/buy', '/me/shop/character', '/me/shop/starter', '/me/weekly-draw', '/me/craft', '/me/packs/open', '/me/packs/open_owned'].includes(p)))
+        return send(res, 410, { error: 'The shop is closed: every card and character is free now. · ปิดร้านค้าแล้ว การ์ดและตัวละครทุกตัวใช้ได้ฟรี', closed: true });
       if (p === '/me/home') { await STORE.save(a); return send(res, 200, homeView(a, { seasonReward: season, gift })); }
       // 2026-11-06 approved upgrades: wishlist, free season pass, guided first week
       if (p === '/me/wishlist') return req.method === 'POST' ? done({ ...Eco.setWish(pr, CAT, String(b.code || ''), b.on !== false) }) : send(res, 200, Eco.wishView(pr, CAT));
@@ -911,7 +918,7 @@ http.createServer(async (req, res) => {
       }
       if ((p === '/me/packs/open' || p === '/me/packs/open_owned') && req.method === 'POST') return done({ ...Eco.openPacks(pr, CAT, String(b.set || ''), Number(b.count) || 1, p === '/me/packs/open_owned' || b.pay === 'inv' || b.pay === 'inventory' ? 'inv' : b.pay === 'ticket' ? 'ticket' : b.pay === 'free' ? 'free' : 'coins'), inventory: (pr as any).inv || {}, inv: (pr as any).inv || {}, wallet: { coins: pr.coins, tickets: pr.tickets, dust: pr.dust } });
       if (p === '/me/packs' ) return send(res, 200, { packs: Eco.packInfo(CAT, pr), wallet: { coins: pr.coins, tickets: pr.tickets, dust: pr.dust }, freePack: !pr.daily.freePack });
-      if (p === '/me/cards' || p === '/me/collection') return send(res, 200, { ok: true, cards: pr.cards, dust: pr.dust, inv: (pr as any).inv || {}, starters: pr.starters });
+      if (p === '/me/cards' || p === '/me/collection') return send(res, 200, { ok: true, allFree: Eco.FREE_ALL, cards: pr.cards, dust: pr.dust, inv: (pr as any).inv || {}, starters: pr.starters });
       // first-time flow (Game modes hub): name + picture + first starter deck in one call -> same as /me/home
       if (p === '/me/setup' && req.method === 'POST') {
         if (b.name !== undefined) {
@@ -971,6 +978,20 @@ http.createServer(async (req, res) => {
       }
       // ---- shop: packs to the inventory (BT01-BT12, KD01-KD04, PROMO), starter decks SD01-SD09 (once each)
       const wallet = () => ({ coins: pr.coins, tickets: pr.tickets, dust: pr.dust });
+      // user 2026-12-15: the shop is closed, every card and character is free (Eco.FREE_ALL). The old data stays in prog.
+      if (Eco.FREE_ALL && p === '/me/shop') return send(res, 200, { closed: true, allFree: true, packs: [], price: Eco.PRICE, inv: {}, inventory: {}, freePack: false, starters: [], characters: Eco.charShop(pr), recommended: [], promoSources: [], kds: [], wallet: wallet() });
+      // ---- public deck sharing (user 2026-12-15)
+      if (p === '/me/decks/share' && req.method === 'POST') {
+        if (limited('share:' + a.id, 20)) return send(res, 429, { error: 'Wait a minute.' });
+        const c = cleanDeck(b.deck);
+        if (c.error) return send(res, 400, { error: c.error });
+        const nm = cleanLine(b.name || c.deck.name || '', 40) || 'Deck';
+        if (filterText(nm) !== nm) return send(res, 400, { error: 'Pick another deck name. · กรุณาเปลี่ยนชื่อเด็ค' });
+        c.deck.name = nm;
+        return send(res, 200, Shared.share({ acct: a.id, by: a.name, byKey: keyOf(a.id), avatar: a.avatar || '', deck: c.deck, name: nm, color: deckColor(c.deck) }));
+      }
+      if (p === '/me/decks/unshare' && req.method === 'POST') { const r = Shared.unshare(a.id, String(b.id || ''), String(b.name || '')); return send(res, r.error ? 400 : 200, r); }
+      if (p === '/me/decks/shared') return send(res, 200, { decks: Shared.mine(a.id), max: Shared.PER_PLAYER });
       if (p === '/me/shop') return send(res, 200, {
         packs: Eco.packInfo(CAT, pr), price: Eco.PRICE, inv: (pr as any).inv || {}, inventory: (pr as any).inv || {}, freePack: !pr.daily.freePack,
         starters: Eco.SHOP.starterSets.map((set) => ({ set, price: Eco.starterPrice(set), owned: pr.starters.includes(set) })), characters: Eco.charShop(pr), recommended: Eco.RECOMMENDED, promoSources: Eco.PROMO_SOURCES, kds: (pr as any).kds || [], wallet: wallet(),
@@ -1068,6 +1089,7 @@ http.createServer(async (req, res) => {
         a.showcase = b.showcase.map((c: any) => String(c)).filter((c: string) => INFO.has(c) && (!own || (own.get(CAT.nameOf.get(c) || '') || 0) > 0)).slice(0, 3);
       }
       await STORE.save(a);
+      Shared.renamed(a.id, a.name, a.avatar || '');
       usersDirty = true; bump();
       return send(res, 200, await profileOf(u));
     }
@@ -1217,4 +1239,4 @@ http.createServer(async (req, res) => {
     console.error(e);
     return send(res, 500, { error: String(e) });
   }
-}).listen(PORT, () => console.log(`backups: ${Backup.startBackups() ? 'daily to Supabase Storage' : 'off (no Supabase)'}`) || console.log(`Battle of Talingchan online server ${VERSION} on http://localhost:${PORT}/online (data: ${DATA})`));
+}).listen(PORT, () => Shared.loadShared(DATA).then((n) => console.log(`shared decks: ${n}`)) && console.log(`backups: ${Backup.startBackups() ? 'daily to Supabase Storage' : 'off (no Supabase)'}`) || console.log(`Battle of Talingchan online server ${VERSION} on http://localhost:${PORT}/online (data: ${DATA})`));
