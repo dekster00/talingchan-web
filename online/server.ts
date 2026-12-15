@@ -326,7 +326,7 @@ function finish(d: Duel, winner: number | null, reason: string) {
 // Off until the Supabase tables have the economy columns (README SQL step 2); local file storage always has it.
 const economyOn = () => !STORE.legacy;
 // every time an account is used: a new Thai day (missions, caps), a new season (rewards + soft reset), the start gift
-function ecoTouch(a: Account) { const p = Eco.prog(a); Eco.rollDay(p); const season = Eco.seasonCheck(a); const gift = Eco.startGift(p); return { season, gift }; }
+function ecoTouch(a: Account) { const p = Eco.prog(a); Eco.rollDay(p); const season = Eco.seasonCheck(a); const gift = Eco.startGift(p); Eco.flushBonus(a); return { season, gift }; }
 function ownedDeck(u: User | undefined, deck: any): boolean { const a = acctOf(u); return !!a && economyOn() && Eco.missingCards(Eco.prog(a), CAT, deck).length === 0; }
 function deckColor(deck: any): string {
   const n = new Map<string, number>();
@@ -337,7 +337,7 @@ function homeView(a: Account, extra: any = {}) {
   const p = Eco.prog(a), lv = levelOf(a.xp), t = Eco.tierOf(a.rank_pts);
   const missions = Eco.missionsView(p), login = Eco.loginState(p);
   const starterSlots = 1;
-  return {
+  const v = {
     id: a.id.replace(/^g:/, '').slice(-6), name: a.name, avatar: a.avatar, showcase: a.showcase.slice(0, 3), ...lv,
     wallet: { coins: p.coins, tickets: p.tickets, dust: p.dust },
     login, missions, rerollLeft: !p.daily.rerolled, firstWinAvailable: !p.daily.firstWin, freePack: !p.daily.freePack,
@@ -353,6 +353,9 @@ function homeView(a: Account, extra: any = {}) {
     rankBadge: a.rank_pts > 0 || p.rank.games > 0 ? { tier: t.tier, div: t.step, pts: a.rank_pts } : null,
     ...extra,
   };
+  // user 2026-12-15 "Remove coins": the wallet is hidden (stored values kept in prog)
+  if (Eco.FREE_ALL) Object.assign(v, { wallet: { coins: 0, tickets: 0, dust: 0 }, coins: 0, tickets: 0, dust: 0, giftPacks: 0, inv: {}, freePack: false, coinsHidden: true, badges: { ...v.badges, freePack: false, shop: false } });
+  return v;
 }
 // bot games: the game asks for a ticket when the duel starts and turns it in at the end (one use, 60 s minimum)
 const BOT_LAST = new Map<string, number>(); // account -> time of the last /me/botgame
@@ -886,7 +889,7 @@ http.createServer(async (req, res) => {
       const { season, gift } = ecoTouch(a);
       const pr = Eco.prog(a);
       const b = req.method === 'POST' ? await readBody(req) : {};
-      const done = async (out: any, code = 200) => { if (!out.error) await STORE.save(a); return send(res, out.error ? 400 : code, out); };
+      const done = async (out: any, code = 200) => { if (!out.error) { const ups = Eco.flushBonus(a); if (ups.length) out.levelUps = [...(out.levelUps || []), ...ups]; if (Eco.FREE_ALL) out.level = levelOf(a.xp); await STORE.save(a); } return send(res, out.error ? 400 : code, out); };
       if (Eco.FREE_ALL && (['/me/shop/packs', '/me/shop/buy', '/me/shop/character', '/me/shop/starter', '/me/weekly-draw', '/me/craft', '/me/packs/open', '/me/packs/open_owned'].includes(p)))
         return send(res, 410, { error: 'The shop is closed: every card and character is free now. · ปิดร้านค้าแล้ว การ์ดและตัวละครทุกตัวใช้ได้ฟรี', closed: true });
       if (p === '/me/home') { await STORE.save(a); return send(res, 200, homeView(a, { seasonReward: season, gift })); }

@@ -126,8 +126,24 @@ export function rollDay(p: Prog, now = Date.now()) {
   if (p.bot.date !== d) p.bot = { date: d, xp: 0, coins: 0, games: 0 };
 }
 
-type Gain = { coins?: number; tickets?: number; dust?: number; icon?: string; packs?: Record<string, number> };
+type Gain = { coins?: number; tickets?: number; dust?: number; icon?: string; packs?: Record<string, number>; xp?: number };
+// user 2026-12-15 "Remove coins": in free mode every coin/ticket/dust/pack reward becomes EXP (coins / 2, ticket 20,
+// dust / 2, pack 40); icons stay (cosmetic). Level-up rewards give nothing extra: titles, banners and frames unlock by level.
+export function freeGain(g: Gain): Gain {
+  if (!FREE_ALL) return g;
+  const packs = Object.values(g.packs || {}).reduce((n, x) => n + x, 0);
+  const xp = Math.round((g.coins || 0) / 2 + (g.tickets || 0) * 20 + (g.dust || 0) / 2 + packs * 40 + (g.xp || 0));
+  return { ...(xp ? { xp } : {}), ...(g.icon ? { icon: g.icon } : {}) };
+}
+// EXP from rewards waits in prog.bonusXp until the account is at hand (flushBonus; the server calls it on each request)
+export function flushBonus(a: { xp: number; prog: any }) {
+  const p = prog(a), x = Math.floor((p as any).bonusXp || 0);
+  if (x <= 0) return [];
+  (p as any).bonusXp = 0;
+  return addXp(a, x);
+}
 function give(p: Prog, g: Gain) {
+  if (FREE_ALL) { g = freeGain(g); (p as any).bonusXp = ((p as any).bonusXp || 0) + (g.xp || 0); if (g.icon && !p.icons.includes(g.icon)) p.icons.push(g.icon); return; }
   p.coins += g.coins || 0; p.tickets += g.tickets || 0; p.dust += g.dust || 0;
   if (g.icon && !p.icons.includes(g.icon)) p.icons.push(g.icon);
   if (g.packs) { const inv = ((p as any).inv ??= {}); for (const [k, n] of Object.entries(g.packs)) inv[k] = (inv[k] || 0) + n; }
@@ -140,14 +156,14 @@ export function addXp(a: { xp: number; prog: any }, xp: number) {
   const after = levelOf(a.xp).level;
   const ups: { level: number; reward: Gain }[] = [];
   if (p.levelPaid < before) p.levelPaid = before; // levels reached before the economy existed pay nothing
-  for (let lv = p.levelPaid + 1; lv <= after; lv++) { const r = LEVEL_REWARD(lv); give(p, r); ups.push({ level: lv, reward: r }); }
+  for (let lv = p.levelPaid + 1; lv <= after; lv++) { const r = FREE_ALL ? {} : LEVEL_REWARD(lv); give(p, r); ups.push({ level: lv, reward: r }); }
   p.levelPaid = Math.max(p.levelPaid, after);
   return ups;
 }
 
 // ---------------------------------------------------------------- login calendar
 export function loginState(p: Prog, now = Date.now()) {
-  return { day: p.login.day, canClaim: p.login.last !== today(now), rewards: LOGIN_DAYS };
+  return { day: p.login.day, canClaim: p.login.last !== today(now), rewards: LOGIN_DAYS.map(freeGain) };
 }
 export function claimLogin(p: Prog, now = Date.now()) {
   if (p.login.last === today(now)) return { error: 'Already claimed today. Come back tomorrow! · รับแล้ววันนี้' };
@@ -155,7 +171,7 @@ export function claimLogin(p: Prog, now = Date.now()) {
   give(p, r);
   const day = p.login.day;
   p.login = { last: today(now), day: (p.login.day + 1) % 7 };
-  return { ok: true, day, reward: r };
+  return { ok: true, day, reward: freeGain(r) };
 }
 
 // ---------------------------------------------------------------- missions
@@ -180,7 +196,7 @@ export function claimMission(p: Prog, i: number) {
   if (m.claimed) return { error: 'Already claimed. · รับแล้ว' };
   if (m.got < def.n) return { error: 'Not finished yet. · ยังทำไม่ครบ' };
   m.claimed = true; give(p, { coins: def.coins });
-  return { ok: true, reward: { coins: def.coins } };
+  return { ok: true, reward: freeGain({ coins: def.coins }) };
 }
 export function rerollMission(p: Prog, i: number) {
   rollDay(p);
@@ -193,7 +209,7 @@ export function rerollMission(p: Prog, i: number) {
   p.daily.rerolled = true;
   return { ok: true };
 }
-export const missionsView = (p: Prog) => p.daily.missions.map((m) => ({ ...m, ...MISSIONS[m.id] }));
+export const missionsView = (p: Prog) => p.daily.missions.map((m) => ({ ...m, ...MISSIONS[m.id], ...(FREE_ALL ? { coins: 0, xp: freeGain({ coins: MISSIONS[m.id]?.coins || 0 }).xp || 0 } : {}) }));
 
 // ---------------------------------------------------------------- owned cards
 // Owning a card = owning any print with that name (same-name cards are the same card in this game).
@@ -355,7 +371,7 @@ export function seasonCheck(a: { rank_pts: number; season: string; prog: any }, 
   if (a.season && p.rank.games > 0) {
     const best = tierOf(p.rank.best);
     reward = { coins: 200 * (best.index + 1), tickets: best.index + 1, icon: `season-${a.season}-${best.tier.toLowerCase()}` };
-    give(p, reward);
+    give(p, reward); reward = freeGain(reward);
     p.rank.last = { season: a.season, best: p.rank.best, reward };
   }
   const t = tierOf(a.rank_pts);
@@ -371,7 +387,7 @@ export function startGift(p: Prog) {
   p.gift = true;
   const g = { coins: 500, tickets: 10 };
   give(p, g);
-  return g;
+  return freeGain(g);
 }
 
 // ---------------------------------------------------------------- name banner (user pick P2, 2026-11-03)
@@ -598,7 +614,7 @@ export function passView(p: Prog) {
   const ps = passOf(p), level = Math.floor(ps.xp / PASS.xpPer);
   return {
     season: ps.season, level, xp: ps.xp - level * PASS.xpPer, xpNext: level >= PASS.levels ? 0 : PASS.xpPer, totalXp: ps.xp, levels: PASS.levels,
-    rewards: Array.from({ length: PASS.levels }, (_, i) => ({ lv: i + 1, gain: PASS_REWARD(i + 1), claimed: ps.claimed.includes(i + 1), ready: level >= i + 1 && !ps.claimed.includes(i + 1) })),
+    rewards: Array.from({ length: PASS.levels }, (_, i) => ({ lv: i + 1, gain: freeGain(PASS_REWARD(i + 1)), claimed: ps.claimed.includes(i + 1), ready: level >= i + 1 && !ps.claimed.includes(i + 1) })),
   };
 }
 export function claimPass(p: Prog, lv: number) {
@@ -607,7 +623,7 @@ export function claimPass(p: Prog, lv: number) {
   if (lv > level) return { error: 'Not reached yet. · ยังไม่ถึงเลเวลนี้' };
   if (ps.claimed.includes(lv)) return { error: 'Already claimed. · รับแล้ว' };
   ps.claimed.push(lv); give(p, PASS_REWARD(lv));
-  return { ok: true, lv, gain: PASS_REWARD(lv) };
+  return { ok: true, lv, gain: freeGain(PASS_REWARD(lv)) };
 }
 
 // Guided first week: day 1 tutorial duel, "build your first deck", "play a casual game", day 7 big reward.
@@ -621,14 +637,14 @@ const fwOf = (p: Prog) => ((p as any).fw ??= { done: [], claimed: [] }) as { don
 export function firstWeekDone(p: Prog, id: string) { const f = fwOf(p); if (FIRST_WEEK.some((s) => s.id === id && !s.day) && !f.done.includes(id)) f.done.push(id); }
 export function firstWeekView(p: Prog, created: string, now = Date.now()) {
   const f = fwOf(p), day = Math.max(1, Math.floor((now - (Date.parse(created) || now)) / 864e5) + 1);
-  return { ok: true, day, steps: FIRST_WEEK.map((s) => ({ id: s.id, text: s.text, gain: s.gain, done: s.day ? day >= s.day : f.done.includes(s.id), claimed: f.claimed.includes(s.id) })) };
+  return { ok: true, day, steps: FIRST_WEEK.map((s) => ({ id: s.id, text: s.text, gain: freeGain(s.gain), done: s.day ? day >= s.day : f.done.includes(s.id), claimed: f.claimed.includes(s.id) })) };
 }
 export function claimFirstWeek(p: Prog, created: string, id: string, now = Date.now()) {
   const st = firstWeekView(p, created, now).steps.find((s) => s.id === id);
   if (!st) return { error: 'No such step.' };
   if (!st.done) return { error: 'Not done yet. · ยังไม่สำเร็จ' };
   if (st.claimed) return { error: 'Already claimed. · รับแล้ว' };
-  fwOf(p).claimed.push(id); give(p, st.gain);
+  fwOf(p).claimed.push(id); give(p, st.gain); // st.gain is already freeGain'd; give() converts again only when it has coins
   return { ok: true, id, gain: st.gain };
 }
 export const PROMO_SOURCES = ['Every level up · ทุกครั้งที่เลเวลอัป', 'Login day 7 · ล็อกอินวันที่ 7', 'Season pass levels 10, 20, 30 · พาสระดับ 10, 20, 30', 'First week day 7 · สัปดาห์แรกวันที่ 7', 'Tournaments · ทัวร์นาเมนต์'];
