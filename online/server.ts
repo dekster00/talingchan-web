@@ -23,6 +23,7 @@ import { Store, levelOf, usingSupabase, type Account, type DeckMap } from './acc
 import * as Eco from './economy.ts';
 import * as Backup from './backup.ts';
 import * as Shared from './shared_decks.ts';
+import { decodeDeck, encodeDeck } from '../src/deckcode.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -747,7 +748,7 @@ http.createServer(async (req, res) => {
     if (p === '/privacy') return send(res, 200, PRIVACY, 'text/html; charset=utf-8');
     if (p === '/news') return send(res, 200, newsFeed());
     // public shared decks (user 2026-12-15): anyone can browse; sharing needs a logged-in account (/me/decks/share)
-    if (p === '/decks/public') { const sp = url.searchParams; return send(res, 200, Shared.list({ sort: sp.get('sort') || 'new', color: sp.get('color') || '', q: (sp.get('q') || '').slice(0, 40), by: sp.get('by') || '', offset: Number(sp.get('offset')) || 0, limit: Number(sp.get('limit')) || 50 })); }
+    if (p === '/decks/public') { const sp = url.searchParams; return send(res, 200, Shared.list({ sort: sp.get('sort') || 'new', color: sp.get('color') || '', q: (sp.get('q') || '').slice(0, 40), by: sp.get('by') || '', offset: Number(sp.get('offset')) || 0, limit: Number(sp.get('limit')) || 50, page: sp.has('page') ? Number(sp.get('page')) || 0 : undefined })); }
     if (p.startsWith('/decks/public/')) { const d = Shared.view(p.slice('/decks/public/'.length)); return d ? send(res, 200, d) : send(res, 404, { error: 'No such shared deck. · ไม่พบเด็คนี้' }); }
     if (p === '/admin/decks/remove' && req.method === 'POST' && ADMIN_KEY && url.searchParams.get('key') === ADMIN_KEY) return send(res, 200, Shared.unshare('', String(url.searchParams.get('id') || ''), '', true));
     if (p === '/replay') { const r = await STORE.replay(String(url.searchParams.get('id') || '')); return r ? send(res, 200, r) : send(res, 404, { error: 'No such replay. · ไม่พบรีเพลย์' }); }
@@ -988,7 +989,25 @@ http.createServer(async (req, res) => {
         const nm = cleanLine(b.name || c.deck.name || '', 40) || 'Deck';
         if (filterText(nm) !== nm) return send(res, 400, { error: 'Pick another deck name. · กรุณาเปลี่ยนชื่อเด็ค' });
         c.deck.name = nm;
-        return send(res, 200, Shared.share({ acct: a.id, by: a.name, byKey: keyOf(a.id), avatar: a.avatar || '', deck: c.deck, name: nm, color: deckColor(c.deck) }));
+        return send(res, 200, Shared.share({ acct: a.id, by: a.name, byKey: keyOf(a.id), avatar: a.avatar || '', deck: c.deck, name: nm, color: deckColor(c.deck), code: encodeDeck(c.deck) }));
+      }
+      // Edit mode client form: {id: own deck slug, name, code: 'TLC1-…', on}; on:false removes it
+      if (p === '/me/decks/public' && req.method === 'POST') {
+        const slug = String(b.id || '').slice(0, 80);
+        if (!slug) return send(res, 400, { error: 'id: the deck slug' });
+        if (b.on === false) { Shared.unshare(a.id, '', '', false, slug); return send(res, 200, { ok: true }); }
+        if (limited('share:' + a.id, 20)) return send(res, 429, { error: 'Wait a minute.' });
+        const code = String(b.code || '');
+        if (code.length > 4096) return send(res, 400, { error: 'This deck code is too long. · โค้ดเด็คยาวเกินไป' });
+        const dd = decodeDeck(code);
+        if (!dd) return send(res, 400, { error: 'This deck code is not valid. · โค้ดเด็คไม่ถูกต้อง' });
+        const c = cleanDeck(dd);
+        if (c.error) return send(res, 400, { error: c.error });
+        const nm = cleanLine(b.name || dd.name || '', 40) || 'Deck';
+        if (filterText(nm) !== nm) return send(res, 400, { error: 'Pick another deck name. · กรุณาเปลี่ยนชื่อเด็ค' });
+        c.deck.name = nm;
+        const r = Shared.share({ acct: a.id, by: a.name, byKey: keyOf(a.id), avatar: a.avatar || '', deck: c.deck, name: nm, color: deckColor(c.deck), slug, code });
+        return send(res, r.error ? 400 : 200, r);
       }
       if (p === '/me/decks/unshare' && req.method === 'POST') { const r = Shared.unshare(a.id, String(b.id || ''), String(b.name || '')); return send(res, r.error ? 400 : 200, r); }
       if (p === '/me/decks/shared') return send(res, 200, { decks: Shared.mine(a.id), max: Shared.PER_PLAYER });

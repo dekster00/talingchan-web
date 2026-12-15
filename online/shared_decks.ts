@@ -13,7 +13,7 @@ const CLOUD = !!(SB_URL && SB_KEY) && process.env.SHARED_DECKS_LOCAL !== '1';
 const BUCKET = 'community', FILE = 'shared-decks.json';
 export const PER_PLAYER = 30, MAX_ALL = 3000;
 
-export type Shared = { id: string; acct: string; by: string; byKey: string; avatar: string; name: string; color: string; deck: any; cards: number; at: string; updated: string };
+export type Shared = { id: string; slug?: string; code?: string; acct: string; by: string; byKey: string; avatar: string; name: string; color: string; deck: any; cards: number; at: string; updated: string };
 let LIST: Shared[] = [];
 let localPath = '';
 let loaded = false;
@@ -54,22 +54,24 @@ export const flushShared = async () => { if (timer) { clearTimeout(timer); timer
 
 const count = (deck: any) => (deck.main || []).reduce((n: number, c: any) => n + (Number(c.qty) || 0), 0);
 // the list row: everything but the card list (the view call sends that)
-const row = (s: Shared) => ({ id: s.id, name: s.name, by: s.by, byKey: s.byKey, avatar: s.avatar, color: s.color, cards: s.cards, at: s.at, updated: s.updated, cover: s.deck?.main?.[0]?.print || '' });
+// player/code/updated(ms) = the names the Edit mode client reads; by/updatedAt the same data
+const row = (s: Shared) => ({ id: s.id, name: s.name, by: s.by, player: s.by, byKey: s.byKey, avatar: s.avatar, color: s.color, cards: s.cards, code: s.code || '', at: s.at, updatedAt: s.updated, updated: Date.parse(s.updated) || 0, cover: s.deck?.main?.[0]?.print || '' });
 
-export function share(o: { acct: string; by: string; byKey: string; avatar: string; deck: any; name: string; color: string }) {
+export function share(o: { acct: string; by: string; byKey: string; avatar: string; deck: any; name: string; color: string; slug?: string; code?: string }) {
   if (!loaded) return { error: 'Please try again in a moment.' };
   const now = new Date().toISOString(), name = o.name || o.deck.name || 'Deck';
-  const old = LIST.find((s) => s.acct === o.acct && s.name === name);
-  if (old) { Object.assign(old, { by: o.by, byKey: o.byKey, avatar: o.avatar, deck: o.deck, color: o.color, cards: count(o.deck), updated: now }); persist(); return { ok: true, id: old.id, updated: true }; }
+  // the same deck again (same slug, else same name) updates the row
+  const old = LIST.find((s) => s.acct === o.acct && (o.slug ? s.slug === o.slug : s.name === name));
+  if (old) { Object.assign(old, { name, code: o.code || old.code, by: o.by, byKey: o.byKey, avatar: o.avatar, deck: o.deck, color: o.color, cards: count(o.deck), updated: now }); persist(); return { ok: true, id: old.id, updated: true }; }
   if (LIST.filter((s) => s.acct === o.acct).length >= PER_PLAYER) return { error: `You can share up to ${PER_PLAYER} decks. Remove one first. · แชร์ได้สูงสุด ${PER_PLAYER} เด็ค` };
-  const s: Shared = { id: crypto.randomBytes(5).toString('hex'), acct: o.acct, by: o.by, byKey: o.byKey, avatar: o.avatar, name, color: o.color, deck: o.deck, cards: count(o.deck), at: now, updated: now };
+  const s: Shared = { id: crypto.randomBytes(5).toString('hex'), slug: o.slug, code: o.code, acct: o.acct, by: o.by, byKey: o.byKey, avatar: o.avatar, name, color: o.color, deck: o.deck, cards: count(o.deck), at: now, updated: now };
   LIST.unshift(s);
   if (LIST.length > MAX_ALL) LIST.length = MAX_ALL;
   persist();
   return { ok: true, id: s.id, updated: false };
 }
-export function unshare(acct: string, id: string, name: string, admin = false) {
-  const i = LIST.findIndex((s) => (id ? s.id === id : s.name === name) && (admin || s.acct === acct));
+export function unshare(acct: string, id: string, name: string, admin = false, slug = '') {
+  const i = LIST.findIndex((s) => (slug ? s.slug === slug : id ? s.id === id : s.name === name) && (admin || s.acct === acct));
   if (i < 0) return { error: 'No such shared deck. · ไม่พบเด็คนี้' };
   LIST.splice(i, 1); persist();
   return { ok: true };
@@ -78,13 +80,14 @@ export function unshare(acct: string, id: string, name: string, admin = false) {
 export function renamed(acct: string, by: string, avatar: string) { let n = 0; for (const s of LIST) if (s.acct === acct) { s.by = by; s.avatar = avatar; n++; } if (n) persist(); }
 export function mine(acct: string) { return LIST.filter((s) => s.acct === acct).map(row); }
 // list: newest first (sort=new, by update time) or oldest; filter by colour, text in deck or player name, or player key
-export function list(q: { sort?: string; color?: string; q?: string; by?: string; offset?: number; limit?: number }) {
+export function list(q: { sort?: string; color?: string; q?: string; by?: string; offset?: number; limit?: number; page?: number }) {
   let xs = LIST.slice();
   if (q.color) xs = xs.filter((s) => s.color.toLowerCase() === q.color!.toLowerCase());
   if (q.by) xs = xs.filter((s) => s.byKey === q.by);
   if (q.q) { const t = q.q.toLowerCase(); xs = xs.filter((s) => s.name.toLowerCase().includes(t) || s.by.toLowerCase().includes(t)); }
   xs.sort((a, b) => q.sort === 'old' ? a.updated.localeCompare(b.updated) : b.updated.localeCompare(a.updated));
-  const off = Math.max(0, Math.floor(q.offset || 0)), lim = Math.max(1, Math.min(100, Math.floor(q.limit || 50)));
-  return { total: xs.length, offset: off, decks: xs.slice(off, off + lim).map(row) };
+  // page (0 = first, 20 a page) or offset + limit
+  const lim = q.page !== undefined ? 20 : Math.max(1, Math.min(100, Math.floor(q.limit || 50))), off = q.page !== undefined ? Math.max(0, Math.floor(q.page)) * lim : Math.max(0, Math.floor(q.offset || 0));
+  return { ok: true, total: xs.length, offset: off, more: off + lim < xs.length, decks: xs.slice(off, off + lim).map(row) };
 }
 export function view(id: string) { const s = LIST.find((x) => x.id === id); return s ? { ...row(s), deck: s.deck } : null; }
