@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-12-15",
+   "title": "More card fixes · แก้การ์ดเพิ่ม",
+   "lines": [
+    "Card fixes: สวีนนีย์ no longer takes an Avatar whose คำสั่งเสีย activated; แมลงปอมีพิษ can destroy any Avatar Cost 4 or less (มายา too); ยานรายการ เถียงทันหน่วง draws the turn พี่หน่วง is used; ไปเลยมอนตี้ can't hit an Avatar protected by วีรชนชีวภาพ; เชาว์ปัญญาลิง can now be used when an opposing Avatar attacks or its End Phase effect starts. · แก้การ์ด: สวีนนีย์ ไม่ยึด Avatar ที่ใช้คำสั่งเสียแล้ว; แมลงปอมีพิษ ทำลาย Avatar Cost 4 หรือต่ำกว่าได้ทุกใบ (รวม มายา); ยานรายการ เถียงทันหน่วง จั่วได้ในเทิร์นที่ใช้ พี่หน่วง; ไปเลยมอนตี้ ใช้กับ Avatar ที่ได้รับผลจาก วีรชนชีวภาพ ไม่ได้; เชาว์ปัญญาลิง ใช้ได้ตอนฝ่ายตรงข้ามประกาศโจมตีและตอนเอฟเฟค End Phase จะทำงาน"
+   ]
+  },
+  {
+   "date": "2026-12-15",
    "title": "Card fixes · แก้การ์ด",
    "lines": [
     "Card fixes: พลทหารหิมะ can be put in a deck 12 times on the web. พระพรหม can sacrifice itself. Under แอสการ์ด, ไมเกรน drops its หุ่นยนต์-only weapons. ไต้ฝุ่น can answer a Land being played. อาเธอร์'s จุติ still works if it is destroyed first. เปอร์ and ปืนพกรุ่น 19 flip LIFE without its effect. · แก้การ์ด: พลทหารหิมะ ใส่ได้ 12 ใบบนเว็บ / พระพรหม เซ่นไหว้ตัวเองได้ / ใต้ แอสการ์ด ไมเกรน หลุดอาวุธที่ต้องเป็นหุ่นยนต์ / ไต้ฝุ่น ใช้ตอบการลง Land ได้ / จุติ อาเธอร์ ยังทำงานแม้ถูกทำลายก่อน / เปอร์ และ ปืนพกรุ่น 19 หงาย LIFE โดยไม่ทำงาน"
