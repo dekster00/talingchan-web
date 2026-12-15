@@ -118,6 +118,17 @@ function flipLife(g: Game, p: PID) {
   const l = P(g, p).life.find((x) => !x.faceUp);
   if (l) { l.faceUp = true; log(g, `P${p} LIFE flipped by effect (${flippedLife(P(g, p))}/5)`); }
 }
+// user 2026-12-06 (อีสานสลิงเกอร์ เปอร์, อาวุธของเพมมุ ปืนพกรุ่น 19): their "หงาย LIFE Card" turns it face up WITHOUT its LIFE
+// effect (marked seen, no trigger), and the screen shows the flip.
+function flipLifeNoFx(g: Game, p: PID, by: string) {
+  const pl = P(g, p), i = pl.life.findIndex((x) => !x.faceUp);
+  if (i < 0) return;
+  const l = pl.life[i] as any;
+  l.faceUp = true; l.seen = true; l.trig = false;
+  const s = `${by}: P${p} flips their top LIFE card ${l.card.def.name} (${flippedLife(pl)}/5, its LIFE effect does not happen)`;
+  log(g, s);
+  emitWat(g, { ev: 'life', who: p, lifeIndex: i, print: l.card.def.print, name: l.card.def.name, when: 'none', s } as any);
+}
 // Link pairs coded so far (both cards are "in Link state" while the other is on the same Avatar Zone)
 const LINK_PAIRS: [string, string][] = [['เพมมุ', 'สไปรท์'], ['เมย์ แวมไพร์', 'เจ้าหญิงรวงข้าว'], ['โฮคุ', 'โซน่า']];
 const LINKERS = ['เพมมุ ยอดมนุษย์', 'สไปรท์ ยอดสุนัข', 'เมย์ แวมไพร์โกธิค', 'โฮคุ โพลีกอน', 'โซน่า โพลีกอน', 'ธอร์ บุตรแห่งโอดิน', 'โลกิ เจ้าชายยักษ์น้ำแข็ง',
@@ -459,7 +470,7 @@ const NEW: Record<string, Fx> = {
     keep: 3.5,
     // bugfix17: "เมื่อ Avatar ใบนี้ทำลาย Avatar ของฝ่ายตรงข้ามในช่วง Main Phase และบน Land มี โคกอีสานนูน : หงาย LIFE ใบบนสุด"
     // (a fight in the Main Phase: โคกอีสานนูน's forced fight)
-    onKill: (g: Game, c: Card) => { if (g.phase === 'Main' && landOn(g, 'โคกอีสานนูน')) { log(g, 'อีสานสลิงเกอร์ เปอร์: the opponent flips their top LIFE card'); flipLife(g, opp(c.ctrl)); } },
+    onKill: (g: Game, c: Card) => { if (g.phase === 'Main' && landOn(g, 'โคกอีสานนูน')) flipLifeNoFx(g, opp(c.ctrl), 'อีสานสลิงเกอร์ เปอร์'); },
     fieldActs: (g, p, c) => [act('เปอร์: mill 3, +2', (g2) => inMain(g2, p) && once(g2, p, 'per:' + c.uid) && !!landOn(g2, 'โคกอีสานนูน') && deckRoom(g2, p, 8),
       (g2) => { markOnce(g2, P(g2, p), 'per:' + c.uid); mill(g2, p, 3); boost(c, 2); })],
   },
@@ -711,7 +722,9 @@ const NEW: Record<string, Fx> = {
     keep: 3,
     jutsu: (g, c) => {
       const pl = P(g, c.ctrl);
-      const x = best([...pl.exile.filter((y) => y.def.name.includes('เมย์ แวมไพร์')), ...pl.hell.filter((y) => named(y, 'อาวุธของเพมมุ'))], (y) => (pl.exile.includes(y) ? 1 : 0) + keepValue(g, y));
+      // user 2026-12-06: the human chooses which one (เมย์ from มิติมืด or an อาวุธของเพมมุ from Hell); the draw happens either way
+      const x = pickN([...pl.exile.filter((y) => y.def.name.includes('เมย์ แวมไพร์')), ...pl.hell.filter((y) => named(y, 'อาวุธของเพมมุ'))], 1, (y) => (pl.exile.includes(y) ? 1 : 0) + keepValue(g, y),
+        { title: 'เจ้าหญิงรวงข้าว: return เมย์ แวมไพร์โกธิค (มิติมืด) or an อาวุธของเพมมุ (Hell) to your Deck, then draw 1' })[0];
       if (x) { detach(g, x); pl.deck.push(x); shuffle(g, pl.deck); }
       draw(g, c.ctrl, 1);
     },
@@ -748,7 +761,7 @@ const NEW: Record<string, Fx> = {
     keep: 3,
     canCast: (g, p) => onZone(g, p, 'เพมมุ').some((a) => !a.mods.some((m) => named(m, 'อาวุธของเพมมุ'))),
     modTarget: (g, p) => best(onZone(g, p, 'เพมมุ').filter((a) => !a.mods.some((m) => named(m, 'อาวุธของเพมมุ'))), (a) => value(g, a)),
-    onWearerKill: (g, m, w, vp) => { if (g.active === w.ctrl && vp <= power(g, w) - 2) flipLife(g, opp(w.ctrl)); }, // only when it attacked
+    onWearerKill: (g, m, w, vp) => { if (g.active === w.ctrl && vp <= power(g, w) - 2) flipLifeNoFx(g, opp(w.ctrl), 'อาวุธของเพมมุ ปืนพกรุ่น 19'); }, // only when it attacked
   },
   'อาวุธของเพมมุ ดาบมารไร้พ่าย': {
     keep: 3.5,
@@ -1120,8 +1133,15 @@ const NEW: Record<string, Fx> = {
       const sw = worstN(pl.deck.filter((x) => named(x, 'ดาบศักดิ์สิทธิ์')), 2, (x) => keepValue(g, x), { title: 'อาเธอร์: send 2 ดาบศักดิ์สิทธิ์ from your Deck to Hell' });
       if (sw.length < 2) return;
       for (const s of sw) { detach(g, s); pl.hell.push(s); }
-      const k = best(pl.deck.filter((x) => isA(x) && knight(x) && !x.def.name.includes('อาเธอร์')), (x) => value(g, x));
-      if (k) { detach(g, k); pl.hell.push(k); knightSummon(g, c.ctrl, k, 'effect'); for (const a of pl.avatars) if (a.def.name === k.def.name) a.f.noAttack = g.turn; }
+      // user 2026-12-06: the จุติ still resolves when อาเธอร์ was destroyed before it (อุบัติเหตุ); then another อาเธอร์ may be
+      // summoned (only one may be on the Avatar Zone), and it gets no จุติ (summoned by an effect)
+      const arthurOn = pl.avatars.some((a) => a.def.name.includes('อาเธอร์'));
+      const k = best(pl.deck.filter((x) => isA(x) && knight(x) && !(arthurOn && x.def.name.includes('อาเธอร์'))), (x) => value(g, x));
+      if (k) {
+        detach(g, k); pl.hell.push(k); knightSummon(g, c.ctrl, k, 'effect');
+        for (const a of pl.avatars) if (a.def.name === k.def.name) a.f.noAttack = g.turn;
+        addRuleE(g, { p: c.ctrl, key: 'อาเธอร์ lock', until: g.turn, name: k.def.name }); // "...ไม่สามารถสั่งโจมตี และใช้ความสามารถได้"
+      }
       shuffle(g, pl.deck);
     },
   },
@@ -1350,6 +1370,7 @@ function kboFight(g: Game, r: { p: PID }) {
 }
 RULES_E['K-BO ยอดหุ่นยนต์'] = { label: 'no React / abilities during fights of เพมมุ / สไปรท์ (K-BO)', cast: (g, r) => !kboFight(g, r), ability: (g, r) => !kboFight(g, r) };
 // โรงบาล: cards with the taken card's name can't be summoned / use abilities this turn
+RULES_E['อาเธอร์ lock'] = { label: 'Avatars with the name summoned by อาเธอร์ can\'t use abilities this turn', ability: (g, r, c) => c.def.name !== r.name };
 RULES_E['โรงบาล'] = { label: 'cards with the name taken by โรงบาล: no summon / abilities', summon: (g, r, c) => c.def.name !== r.name, ability: (g, r, c) => c.def.name !== r.name };
 const justiceOn = (g: Game, o: PID) => P(g, o).avatars.some((a) => (nameHas(a, 'เพมมุ') || nameHas(a, 'สไปรท์')) && (inLinkE(g, a) || isLinked(g, a)));
 const onlyNinja = (g: Game, p: PID) => P(g, p).avatars.length > 0 && P(g, p).avatars.every((a) => nameHas(a, 'นินจา'));

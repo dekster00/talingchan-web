@@ -117,7 +117,7 @@ function mzOnDeath(mangoToo: boolean, extra: Fx = {}): Fx {
       extra.deathCry?.(g, c, owner);
       const pl = P(g, owner);
       if (!pl.hell.includes(c)) return;
-      if (mangoToo && KILL_FIRST === c.uid) { log(g, `${c.def.name}: สวีนนีย์ resolves first`); return; } // bugfix10 (user)
+      if (mangoToo && KILL_FIRST === c.uid) { c.f.deathCried = 0; log(g, `${c.def.name}: สวีนนีย์ resolves first`); return; } // bugfix10 (user)
       if (killedByOpp(g, c, owner) || (mangoToo && pl.once[MANGO_KILL] === g.turn)) toMz(g, c, owner);
     },
   };
@@ -723,7 +723,7 @@ Object.assign(FX, {
         ? g.active === ev.actor && !!ev.source && !ev.source.asleep && power(g, ev.source) >= 4
         : P(g, opp(p)).avatars.some((a) => a !== ev.source && !a.asleep && power(g, a) >= 3),
       resolve: (g, p, c, ev) => {
-        const pool = ev.kind === 'summon' ? P(g, opp(p)).avatars : P(g, opp(p)).avatars.filter((a) => a !== ev.source && !a.asleep);
+        const pool = (ev.kind === 'summon' ? P(g, opp(p)).avatars : P(g, opp(p)).avatars.filter((a) => a !== ev.source && !a.asleep)).filter((a) => !magicImmune(g, a, p));
         const t = best(pool, (a) => (a === ev.source && ev.kind === 'summon' ? 5 : 0) + (a.asleep ? 0 : 3) + power(g, a));
         if (!t) return;
         t.f.noAttack = g.turn; if (t.asleep) t.noWakeUntil = Math.max(t.noWakeUntil, g.turn);
@@ -1241,7 +1241,7 @@ Object.assign(FX, {
     keep: 3.5,
     react: {
       on: ['attack'],
-      can: (g, p, c, ev) => ev.actor !== p && !!ev.source && virusHell(g, p).length > 0,
+      can: (g, p, c, ev) => ev.actor !== p && !!ev.source && virusHell(g, p).length > 0 && !magicImmune(g, ev.source, p), // 2026-12-15: วีรชนชีวภาพ
       want: (g, p, c, ev) => !!ev.target && power(g, ev.source!) >= power(g, ev.target) && value(g, ev.target) >= 3,
       resolve: (g, p, c, ev) => {
         const x = worst(virusHell(g, p), (y) => keepValue(g, y)); if (!x) return;
@@ -1649,9 +1649,9 @@ Object.assign(FX, {
     protectSelf: (g: Game, c: Card, by: PID | null) => { trackBy(g, c, by); return false; },
     deathCry: (g: Game, c: Card, owner: PID) => {
       const pl = P(g, owner);
-      if (!pl.once[MANGO_GRANT + c.uid]) return;
+      if (!pl.once[MANGO_GRANT + c.uid]) { c.f.deathCried = 0; return; } // no granted text: nothing activated
       delete pl.once[MANGO_GRANT + c.uid];
-      if (KILL_FIRST === c.uid) return; // bugfix10: สวีนนีย์ first
+      if (KILL_FIRST === c.uid) { c.f.deathCried = 0; return; } // bugfix10: สวีนนีย์ first
       if (pl.hell.includes(c) && (killedByOpp(g, c, owner) || pl.once[MANGO_KILL] === g.turn)) toMz(g, c, owner);
     },
   },

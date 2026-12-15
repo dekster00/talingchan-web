@@ -354,6 +354,8 @@ export const RULES: Record<string, RuleDef> = {};
 /** 2026-11-27: shared helpers set by a later fx file (fx/g6.ts sets fieldDestroy), so earlier files can call them without an import cycle. */
 export const SHARED: { fieldDestroy?: (g: Game, p: PID, optional: boolean, title?: string, exclude?: Card | null) => boolean;
   afterFight: ((g: Game, att: Card, target: Card | null) => void)[] } = { afterFight: [] }; // afterFight: granted "after this fight" abilities (THE END)
+/** ไต้ฝุ่น: ev is the opponent playing a Land card. */
+const incomingLand = (p: PID, ev?: any) => !!ev && ev.kind === 'magic' && ev.actor !== p && !!ev.source && ev.source.def.type === 'Magic' && ev.source.def.subtype === 'Land';
 export const FX: Record<string, Fx> = {
   // ===== นินจา deck =====
   'พรของอิศวร': {
@@ -447,7 +449,8 @@ export const FX: Record<string, Fx> = {
   'แมลงปอมีพิษ': {
     keep: 3,
     deathCry: (g, c, owner) => {
-      const t = best(P(g, opp(owner)).avatars.filter((a) => a.def.cost <= 4), (a) => value(g, a));
+      // "บน Avatar Zone": either side's Avatar (user 2026-12-15: could not pick มายา); bot takes the opponent's first
+      const t = best([...P(g, opp(owner)).avatars, ...P(g, owner).avatars].filter((a) => a.def.cost <= 4), (a) => a.ctrl === owner ? -100 - value(g, a) : value(g, a));
       if (t) destroy(g, t, owner);
     },
   },
@@ -476,13 +479,17 @@ export const FX: Record<string, Fx> = {
     battleUse: (g: Game, p: PID, c: Card) => !!FX['ไต้ฝุ่น'].canCast!(g, p, c, 0),
     react: {
       on: ['attack', 'fight', 'magic', 'summon', 'ability', 'battleStart', 'endTurn', 'lifeHit', 'destroyed', 'left'],
-      can: (g, p, c) => g.active !== p && (!!FX['ไต้ฝุ่น'].canCast!(g, p, c, 0) || !!FX['ไต้ฝุ่น'].canCast!(g, p, c, 1)),
+      // user 2026-12-06: also when the opponent is playing a Land (it is destroyed as it comes in: the cast is cancelled)
+      can: (g, p, c, ev) => g.active !== p && (!!FX['ไต้ฝุ่น'].canCast!(g, p, c, 0) || !!FX['ไต้ฝุ่น'].canCast!(g, p, c, 1) || incomingLand(p, ev)),
       want: (g, p, c, ev) => ev.kind === 'magic' || ev.kind === 'battleStart',
-      resolve: (g, p, c) => {
+      resolve: (g, p, c, ev) => {
         const f = FX['ไต้ฝุ่น'];
-        const ok = [0, 1].filter((o) => f.canCast!(g, p, c, o));
+        const ok: number[] = [0, 1].filter((o) => f.canCast!(g, p, c, o));
+        if (incomingLand(p, ev)) ok.push(2);
         if (!ok.length) return;
-        const o = ok.length > 1 ? ok[chooseMode(g, c, ok.map((x) => (x === 0 ? "Destroy 1 card in the opponent's Magic Zone" : 'Destroy the Land')), 0)] ?? ok[0] : ok[0];
+        const lab = (x: number) => (x === 0 ? "Destroy 1 card in the opponent's Magic Zone" : x === 1 ? 'Destroy the Land' : `Destroy the Land being played (${ev!.source!.def.name})`);
+        const o = ok.length > 1 ? ok[chooseMode(g, c, ok.map(lab), ok.length - 1)] ?? ok[0] : ok[0];
+        if (o === 2) { ev!.cancelled = true; log(g, `ไต้ฝุ่น destroys ${ev!.source!.def.name} as it is played`); return; }
         f.resolve!(g, p, c, o);
       },
     },
@@ -538,7 +545,8 @@ export const FX: Record<string, Fx> = {
   'ไปเลยมอนตี้': {
     keep: 5,
     react: {
-      on: ['attack'], can: (g, p, c, ev) => ev.actor !== p,
+      // user 2026-12-15: not on an attacker that ignores opposing Magic (วีรชนชีวภาพ paid it)
+      on: ['attack'], can: (g, p, c, ev) => ev.actor !== p && !!ev.source && magicOk(g, p, ev.source),
       want: (g, p, c, ev) => {
         const att = ev.source!; const minus = 2 * montyCount(g, p, c); // other-team audit Q11
         const after = power(g, att) - minus;
@@ -547,7 +555,7 @@ export const FX: Record<string, Fx> = {
       },
       resolve: (g, p, c, ev) => {
         const minus = 2 * montyCount(g, p, c); // other-team audit Q11
-        addPower(g, ev.source!, -minus, 'perm', c); // v14 answer: permanent (while the attacker stays on the field)
+        if (magicOk(g, p, ev.source!)) addPower(g, ev.source!, -minus, 'perm', c); // v14 answer: permanent (while the attacker stays on the field)
       },
     },
   },
@@ -699,9 +707,12 @@ export const FX: Record<string, Fx> = {
     keep: 5,
     react: {
       // other-team audit: not on an Avatar that can't be chosen (กวนอู) or that ignores opposing Magic (วีรชนชีวภาพ)
-      on: ['ability'], can: (g, p, c, ev) => ev.actor !== p && !!ev.source && P(g, ev.actor).avatars.includes(ev.source) && magicOk(g, p, ev.source) && effectTargetable(ev.source, c),
+      // user 2026-12-15: also offered when an opposing Avatar declares an attack (before its "when it attacks" effects) and
+      // before its automatic End Phase effects (engine endPhase abilityWindow); on an attack only the text is lost, the attack goes on
+      on: ['ability', 'attack'], can: (g, p, c, ev) => ev.actor !== p && !!ev.source && P(g, ev.actor).avatars.includes(ev.source) && magicOk(g, p, ev.source) && effectTargetable(ev.source, c)
+        && (ev.kind !== 'attack' || (!ev.source.def.vanilla && ev.source.silencedTurn !== g.turn)),
       want: (g, p, c, ev) => !!ev.source && (keepValue(g, ev.source) >= 5 || ev.source.def.only),
-      resolve: (g, p, c, ev) => { if (ev.source) { ev.source.silencedTurn = g.turn; ev.source.f.monkey = g.turn; } ev.cancelled = true; }, // user 2026-11-23: f.monkey = back to base POWER (power()); its สามัคคี / แทงหลัง gift is lost
+      resolve: (g, p, c, ev) => { if (ev.source) { ev.source.silencedTurn = g.turn; ev.source.f.monkey = g.turn; } if (ev.kind !== 'attack') ev.cancelled = true; }, // user 2026-11-23: f.monkey = back to base POWER (power()); its สามัคคี / แทงหลัง gift is lost
     },
   },
   'ทุ่งนาแดนนี้(ไม่มีความหมาย)': {

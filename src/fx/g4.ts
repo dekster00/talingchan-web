@@ -371,6 +371,8 @@ Object.assign(FX, {
     keep: 4.5, killFirst: true, // bugfix10 (user 2026-11-03): its onKill goes before the victim's คำสั่งเสีย (มะม่วง)
     onKill: (g: Game, c: Card, victim: Card) => {
       if (!P(g, victim.owner).hell.includes(victim)) return;
+      // user 2026-12-15: a victim whose own คำสั่งเสีย activated in Hell is not taken (except มะม่วง, bugfix10: สวีนนีย์ first)
+      if (victim.f.deathCried === g.turn) { log(g, `สวีนนีย์: ${victim.def.name} used its คำสั่งเสีย, it stays in Hell`); return; }
       makeServant(g, c.ctrl, victim);
       log(g, `${(victim.def as any).orig?.name} becomes a servant in P${c.ctrl}'s Magic Zone`);
     },

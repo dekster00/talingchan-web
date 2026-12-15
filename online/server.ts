@@ -43,7 +43,7 @@ const RAW: any[] = JSON.parse(fs.readFileSync(CARDS, 'utf8'));
 const INFO = new Map<string, any>();
 for (const c of RAW) if (!INFO.has(c.code)) INFO.set(c.code, {
   print: c.code, name: c.name, type: c.type, subtype: c.subtype, cost: c.cost, gem: c.gem, power: c.power,
-  color: c.color, symbol: c.symbol, ex: c.ex, effect: c.effect, image: c.imageUrl, rarity: c.rarity || '', rarities: [] as string[],
+  color: c.color, symbol: c.symbol, ex: c.ex, effect: c.effect, image: c.imageUrl, rarity: c.rarity || '', rarities: [] as string[], customLimit: c.customLimit || '', // 2026-12-15 copy limit (พลทหารหิมะ 12)
 });
 for (const c of RAW) { const i = INFO.get(c.code); if (i && c.rarity && !i.rarities.includes(c.rarity)) i.rarities.push(c.rarity); }
 const DEFS = loadDefs();

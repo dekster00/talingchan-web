@@ -197,6 +197,7 @@ function fruitFx(extra: Fx): Fx {
     deathCry: (g, c, owner) => {
       if (extra.deathCry) extra.deathCry(g, c, owner);
       if ((c as any).forestExile && P(g, owner).hell.includes(c)) { (c as any).forestExile = 0; toExile(g, c); }
+      else if (!extra.deathCry) c.f.deathCried = 0; // nothing activated: สวีนนีย์ may still take it (2026-12-15)
     },
   };
 }

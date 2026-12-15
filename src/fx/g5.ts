@@ -825,7 +825,8 @@ const NEW: Record<string, Fx> = {
   'ยานรายการ เถียงทันหน่วง': {
     keep: 3,
     costOf: (g, p, c) => (onZone(g, p, 'พี่หน่วง').length ? 0 : c.def.cost),
-    endPhase: (g, c) => { const p = c.ctrl; if (P(g, p).mz.includes(c) && onZone(g, p, 'พี่หน่วง').length && oppInMz(g, p).length) draw(g, p, 1); },
+    // user 2026-12-15: also draws the turn พี่หน่วง is used (it waits in our Magic Zone with the taken Avatar until our next Main Phase)
+    endPhase: (g, c) => { const p = c.ctrl; if (P(g, p).mz.includes(c) && (onZone(g, p, 'พี่หน่วง').length || P(g, p).mz.some((x) => named(x, 'พี่หน่วง') && x.f.nuangBack !== undefined)) && oppInMz(g, p).length) draw(g, p, 1); },
     // the chosen Avatar gains โล่มนุษย์ until the end of the opponent's next turn (v13: temporary grant, stays if the Construct leaves)
     // v14 answer: "เลือก Avatar 1 ใบ บน Avatar Zone" = an Avatar on either player's Avatar Zone (the bot picks its own)
     fieldActs: (g, p, c) => [act('ยานรายการ: give โล่มนุษย์', (g2) => inMain(g2, p) && P(g2, p).mz.includes(c) && once(g2, p, 'ship:' + c.uid)

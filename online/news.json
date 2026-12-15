@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-12-15",
+   "title": "Card fixes · แก้การ์ด",
+   "lines": [
+    "Card fixes: พลทหารหิมะ can be put in a deck 12 times on the web. พระพรหม can sacrifice itself. Under แอสการ์ด, ไมเกรน drops its หุ่นยนต์-only weapons. ไต้ฝุ่น can answer a Land being played. อาเธอร์'s จุติ still works if it is destroyed first. เปอร์ and ปืนพกรุ่น 19 flip LIFE without its effect. · แก้การ์ด: พลทหารหิมะ ใส่ได้ 12 ใบบนเว็บ / พระพรหม เซ่นไหว้ตัวเองได้ / ใต้ แอสการ์ด ไมเกรน หลุดอาวุธที่ต้องเป็นหุ่นยนต์ / ไต้ฝุ่น ใช้ตอบการลง Land ได้ / จุติ อาเธอร์ ยังทำงานแม้ถูกทำลายก่อน / เปอร์ และ ปืนพกรุ่น 19 หงาย LIFE โดยไม่ทำงาน"
+   ]
+  },
+  {
    "date": "2026-11-29",
    "title": "One-click targets, LIFE bars · เลือกเป้าคลิกเดียว แถบ LIFE",
    "lines": [

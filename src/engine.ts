@@ -795,7 +795,7 @@ export function destroy(g: Game, c: Card, by: PID | null, viaMagic = false, o: L
   const dcExile = !!c.f.dcExile; // granted "คำสั่งเสีย : เนรเทศ การ์ดใบนี้" (ดอกเตอร์เต้ BT12-024)
   detach(g, c); c.f.destroyed = g.turn; dropMods(g, c); resetOnLeave(c); // bugfix14: f.destroyed lets mods see "destroyed" (แอสคาลอน)
   if (!c.token) P(g, owner).hell.push(c);
-  if (f && f.deathCry && !c.token && !info.noDeathCry) decide(g, owner, () => withSource(c, () => f.deathCry!(g, c, owner)));
+  if (f && f.deathCry && !c.token && !info.noDeathCry) { c.f.deathCried = g.turn; decide(g, owner, () => withSource(c, () => f.deathCry!(g, c, owner))); } // deathCried: สวีนนีย์ (2026-12-15)
   if (dcExile && !info.noDeathCry && P(g, owner).hell.includes(c)) { detach(g, c); P(g, owner).exile.push(c); log(g, `${c.def.name}: คำสั่งเสีย, exiled`); }
   afterLeft(g, c, info);
   checkPartner(g, ctrl);
@@ -1348,6 +1348,28 @@ function castResolve(g: Game, p: PID, c: Card, opt: number, f: any, pl: Player, 
 }
 
 // ---------- state-based checks ----------
+/** The Symbol a Modification's "สวมใส่ได้เฉพาะ ... {Symbol X}" line asks for ('' = none). */
+const WEAR_SYM = new Map<string, string>();
+export function wearSymbol(mod: Card): string {
+  let r = WEAR_SYM.get(mod.def.name);
+  if (r === undefined) { const m = cardText(mod).match(/สวมใส่(?:ได้)?เฉพาะ[^\n]*?[Ss]ymbol\s+([^\s}]+?)(?:\}|\s|เท่านั้น|$)/); r = m ? m[1].replace(/เท่านั้น$/, '') : ''; WEAR_SYM.set(mod.def.name, r); }
+  return r;
+}
+/** user 2026-12-06 (แอสการ์ดคือสถานที่ไม่ใช่ผู้คน + ไมเกรน): a worn Modification that needs {Symbol X} goes to Hell when its
+ *  wearer's printed Symbol X was changed away by an effect (only then, so text variants of a Symbol never drop it wrongly). */
+function symbolLost(m: Card, a: Card): string {
+  const need = wearSymbol(m);
+  if (!need || symIs(a, need)) return '';
+  return String(a.def.symbol || '').split(/[,\s]+/).includes(need) || ((a.def as any).syms || []).includes(need) ? need : '';
+}
+function wearCheck(g: Game) {
+  for (const pl of g.p) for (const a of pl.avatars) for (const m of [...a.mods]) {
+    const need = symbolLost(m, a);
+    if (!need) continue;
+    log(g, `${m.def.name} falls off ${a.def.name} (it is no longer {${need}}) and goes to Hell`);
+    toHell(g, m);
+  }
+}
 export function stateCheck(g: Game) {
   let again = true, guard = 0;
   landCheck(g);
@@ -1361,6 +1383,7 @@ export function stateCheck(g: Game) {
       if (landKills || modKills || selfKills) { if (destroy(g, a, null)) again = true; }
     }
   }
+  wearCheck(g); // user 2026-12-06: a worn card whose "{Symbol X} only" no longer fits falls off (แอสการ์ด makes all เทพ)
   zoneTrim(g); // v14c: more than 4 (6) real Avatars
   assignSlots(g); // v14 features item 8: fixed Avatar Zone slots
   restWatch(g); // v14d: FX.onRest / onRestChange
@@ -1750,7 +1773,7 @@ export function playTurn(g: Game) {
   if (g.winner !== null) return;
   offTurnWindow(g, 'endTurn'); // v14b
   if (g.winner !== null) return;
-  for (const a of [...pl.avatars, ...pl.mz.filter((x) => !isLand(x))]) { const f = fx(a); if (f && f.endPhase && (pl.avatars.includes(a) || pl.mz.includes(a)) && !silenced(g, a)) f.endPhase(g, a); }
+  for (const a of [...pl.avatars, ...pl.mz.filter((x) => !isLand(x))]) { const f = fx(a); if (f && f.endPhase && (pl.avatars.includes(a) || pl.mz.includes(a)) && !silenced(g, a)) { if (pl.avatars.includes(a) && !g.sim) abilityWindow(g, p, a, () => f.endPhase!(g, a)); else f.endPhase(g, a); } if (g.winner !== null) return; } // user 2026-12-15: an Avatar's automatic End Phase effect opens a React window (เชาว์ปัญญาลิง)
   for (const land of lands(g)) { const lf = fx(land); if (lf && lf.endPhase) decide(g, land.owner, () => lf.endPhase!(g, land)); }
   phaseWatch(g, 'eachEndPhase'); // v14: FX.eachEndPhase (both players' cards, every End Phase)
   if (g.winner !== null) return;
@@ -2620,6 +2643,7 @@ export function canWear(g: Game, mod: Card, wearer: Card): boolean {
   if (!wearer || wearer.def.noWear || !P(g, wearer.ctrl).avatars.includes(wearer)) return false;
   const mf = fx(mod);
   if (mf && mf.wearIf && !mf.wearIf(g, mod, wearer)) return false;
+  if (symbolLost(mod, wearer)) return false; // 2026-12-06: its Symbol was changed away (แอสการ์ด)
   const wf = fx(wearer);
   if (wf && wf.refuseMod && !silenced(g, wearer) && wf.refuseMod(g, wearer, mod)) return false;
   return true;

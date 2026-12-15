@@ -359,8 +359,13 @@ Object.assign(FX, {
       const p = c.ctrl, pl = P(g, p);
       const pool = (a: Card) => hellAvatars(g, p, (h) => h.def.symbol === a.def.symbol && h.def.name !== a.def.name && h.def.cost <= 8);
       const gain = (a: Card) => Math.max(-99, ...pool(a).map((h) => h.def.power + 1.5 + h.def.cost * 0.4 + (FX[h.def.name] ? 1 : 0))) - value(g, a);
-      const s = best(pl.avatars.filter((a) => pool(a).length > 0), gain); // other-team audit: "Avatar ฝ่ายเรา 1 ใบ" may be itself
-      if (!s || gain(s) <= 0) return;
+      // other-team audit: "Avatar ฝ่ายเรา 1 ใบ" may be itself. user 2026-12-06: the human may always choose (itself too, to bring
+      // back another เทพ); the bot only does it when it gains
+      const cands = pl.avatars.filter((a) => pool(a).length > 0);
+      const human = decide(g, p, () => humanDeciding(g));
+      const s = human ? pickN(cands, 1, gain, { optional: true, title: 'พระพรหม: เซ่นไหว้ 1 of your Avatars (itself too) to summon an Avatar of the same Symbol from Hell (Skip = no)' })[0]
+        : best(cands, gain);
+      if (!s || (!human && gain(s) <= 0)) return;
       const sym = s.def.symbol, nm = s.def.name;
       if (!destroy(g, s, p)) return;
       fromZoneSummon(g, p, pl.hell, (h) => h.def.symbol === sym && h.def.name !== nm && h.def.cost <= 8, 'jutsu');
