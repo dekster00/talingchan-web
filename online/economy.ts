@@ -320,6 +320,7 @@ export function gameReward(a: { xp: number; prog: any }, e: GameEvent & { coinsO
   }
   // user 2026-11-27: coins and EXP no longer need owned cards (any deck pays); Ranked keeps its owned-cards rule
   { const d = p.daily as any; d.duelCoins ??= 0; coins = Math.max(0, Math.min(coins, BOT.duelCoinsDay - d.duelCoins)); d.duelCoins += coins; }
+  if (FREE_ALL) coins = 0; // 2026-12-15: nothing to buy any more, so games pay EXP only (Game modes hid the wallet)
   let firstWin = false;
   if (e.won && coins > 0 && !p.daily.firstWin) { p.daily.firstWin = true; firstWin = true; } // 2026-11-26: no x2 any more (wins pay 500 / 700 flat)
   give(p, { coins });
@@ -635,6 +636,7 @@ export const PROMO_SOURCES = ['Every level up · ทุกครั้งที�
 // 2026-11-12 (user): winning against an NPC/bot gives a 20% chance of one random Common promo card (PRMO, rarity C)
 export const BOT_PROMO_CHANCE = Number(process.env.BOT_PROMO_CHANCE ?? 0.2);
 export function botPromo(p: Prog, cat: Catalog, chance = BOT_PROMO_CHANCE) {
+  if (FREE_ALL) return null; // every card is free: no promo drops
   if (Math.random() >= chance) return null;
   const rows = (cat.sets.get('PRMO') || []).filter((r) => r.rarity === 'C');
   if (!rows.length) return null;
