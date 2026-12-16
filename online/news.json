@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-12-16",
+   "title": "New DECK SIMULATOR · โหมด DECK SIMULATOR",
+   "lines": [
+    "New DECK SIMULATOR (BATTLE menu): pick decks and the bots duel each other, then see each deck's win rate, going first and second, and head-to-head results. · โหมดใหม่ DECK SIMULATOR (เมนู BATTLE): เลือกเด็คให้บอทดวลกัน แล้วดูอัตราชนะ ชนะเมื่อไปก่อน/ไปหลัง และผลตัวต่อตัวของแต่ละเด็ค"
+   ]
+  },
+  {
+   "date": "2026-12-16",
    "title": "Popular cards, smarter bots · การ์ดยอดฮิต บอทฉลาดขึ้น",
    "lines": [
     "Popular cards in PUBLIC DECKS are now picture boxes of this week's most-played cards. · การ์ดยอดฮิตในหน้า PUBLIC DECKS เป็นกล่องรูปการ์ดยอดฮิตประจำสัปดาห์แล้ว",
