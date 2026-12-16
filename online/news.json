@@ -3,6 +3,13 @@
  "updates": [
   {
    "date": "2026-12-16",
+   "title": "New PUBLIC DECKS page · หน้า PUBLIC DECKS ใหม่",
+   "lines": [
+    "PUBLIC DECKS looks like bottcg.com now: a picture grid of decks, popular cards, sort by newest/likes/views, and a deck page showing every card plus cost, colour, symbol, type, gem and power stats. · หน้า PUBLIC DECKS ใหม่แบบ bottcg.com: แสดงเด็คเป็นรูป มีการ์ดยอดฮิต เรียงตามล่าสุด/ยอดไลค์/ยอดดู และหน้าเด็คที่เห็นการ์ดครบทุกใบพร้อมสถิติ Cost สี สัญลักษณ์ ประเภท Gem และ Power"
+   ]
+  },
+  {
+   "date": "2026-12-16",
    "title": "PUBLIC DECKS: bottcg.com tab · เด็คจาก bottcg.com",
    "lines": [
     "PUBLIC DECKS now has two tabs: decks from our community, and 826 decks players posted on bottcg.com since 1 Dec, each with its author. CARDS menu is now DECK RECIPE and PUBLIC DECKS. · หน้า PUBLIC DECKS มี 2 แท็บแล้ว: เด็คจากชุมชนของเรา และเด็คที่ผู้เล่นโพสต์บน bottcg.com ตั้งแต่ 1 ธ.ค. จำนวน 826 เด็ค พร้อมชื่อผู้สร้าง เมนู CARDS เหลือ DECK RECIPE และ PUBLIC DECKS"
