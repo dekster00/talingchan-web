@@ -93,7 +93,8 @@ function planPay(c: Card): number {
   const n = c.def.name;
   let v = isKey(c) ? 6 : 0;
   if (PLAN.noPay?.includes(n)) v += 30;
-  if (PLAN.noMagicPay && c.def.type === 'Magic') v += 12;
+  if (PLAN.noMagicPay && c.def.type === 'Magic' && !PLAN.payLast?.includes(n)) v += 12;
+  if (PLAN.payLast?.includes(n)) v += 9;
   if (PLAN.payFirst?.includes(n)) v -= 6;
   if (PLAN.paySecond?.includes(n)) v -= 2;
   return v;
@@ -300,6 +301,11 @@ const Classic: Brain = {
       for (const a of mainActs(g, me)) {
         if (a.k === 'summon' && botNoSummon(findCard(g, a.uid))) continue; // linkbot item 2
         if (a.k === 'summon' && opening && summons >= 2) continue;
+        if (T.pro4 && PLAN && a.k === 'summon') { // user 2026-12-16: GEM-only Avatars and the protection card kept in hand
+          const sc = findCard(g, a.uid), nm = sc?.def.name || '';
+          if (PLAN.noSummon?.includes(nm)) continue;
+          if (PLAN.keepOne?.includes(nm) && P(g, me).hand.filter((h) => h.def.name === nm).length <= 1) continue;
+        }
         if (T.pro4 && PLAN?.holdUntilOppAvatars) { // user 2026-12-16: e.g. เมตตาระยะยาว waits for a board of 3+
           const need = PLAN.holdUntilOppAvatars[findCard(g, a.uid)?.def.name || ''];
           if (need && P(g, opp(me)).avatars.length < need) continue;
@@ -383,6 +389,7 @@ const Classic: Brain = {
       // user 2026-11-06: 50-50 now (was 15%)
       const conOk = rand(g) < 0.5;
       for (const att of atts) {
+        if (T.pro4 && PLAN?.stayHome?.includes(att.def.name) && flippedLife(P(g, opp(me))) < 3) continue; // user 2026-12-16: stands guard
         // helper sets: none, all, and all but the แทงหลัง helpers whose colour would destroy the attacker
         const all = helpersFor(g, me, att);
         const ca = colorsEn(att);
