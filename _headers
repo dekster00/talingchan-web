@@ -30,3 +30,5 @@
   Cache-Control: no-cache
 /engine_worker.js
   Cache-Control: no-cache
+/engine_sim.js
+  Cache-Control: no-cache
