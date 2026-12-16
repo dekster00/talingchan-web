@@ -10,6 +10,7 @@ import {
 } from './engine.ts';
 import { value } from './cards.ts';
 import { PLANS, type Plan } from './bot_plans.ts';
+import { USER_PLANS } from './bot_plans_user.ts';
 
 // linkbot item 2: cards the bot keeps in hand instead of summoning them.
 // เพนกวิ้น ฮัท (BT11-024): kept for its own สั่งใช้ from hand (LIFE attacked while critical: cancel, end the turn);
@@ -28,16 +29,17 @@ export const LEVELS: Level[] = ['easy', 'normal', 'hard'];
 // then only push on for the kill), key-unit priorities for attacks and React cards, a small opening board (1-2 Avatars)
 // against one-turn kills, hand building, and fair look-ahead (its own draws and the opponent's hidden cards are
 // shuffled in every look-ahead copy, so it never plans with cards it could not know).
-interface Tune { depth: number; beam: number; lifeW: number; exposeW: number; noise: number; stopChance: number; reactHold: number; reactSkip: number; lifeGuard: boolean; pro: boolean; handW: number; fair?: boolean; samples?: number; curve?: boolean; threatW?: number; landW?: number; opening?: boolean; reactPro?: boolean; pro2?: boolean; bsamples?: number; pro3?: boolean; pro4?: boolean }
+interface Tune { depth: number; beam: number; lifeW: number; exposeW: number; noise: number; stopChance: number; reactHold: number; reactSkip: number; lifeGuard: boolean; pro: boolean; handW: number; fair?: boolean; samples?: number; curve?: boolean; threatW?: number; landW?: number; opening?: boolean; reactPro?: boolean; pro2?: boolean; bsamples?: number; pro3?: boolean; pro4?: boolean; pro5?: boolean }
 const TUNE: Record<string, Tune> = {
   easy: { depth: 1, beam: 0, lifeW: 7, exposeW: 0.5, noise: 3, stopChance: 0.2, reactHold: 0, reactSkip: 0.5, lifeGuard: false, pro: false, handW: 0.6 },
   normal: { depth: 1, beam: 0, lifeW: 7, exposeW: 1, noise: 0, stopChance: 0, reactHold: 0, reactSkip: 0, lifeGuard: false, pro: false, handW: 0.6 },
-  hard: { depth: 2, beam: 4, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: true, handW: 0.8, fair: true, curve: true, threatW: 1, landW: 1, opening: true, reactPro: true, samples: 5, pro2: true, bsamples: 3, pro3: true, pro4: true },
+  hard: { depth: 2, beam: 4, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: true, handW: 0.8, fair: true, curve: true, threatW: 1, landW: 1, opening: true, reactPro: true, samples: 5, pro2: true, bsamples: 3, pro3: true, pro4: true, pro5: true },
   hard0: { depth: 2, beam: 3, lifeW: 8.5, exposeW: 1.4, noise: 0, stopChance: 0, reactHold: 6, reactSkip: 0, lifeGuard: true, pro: false, handW: 0.6 }, // the Hard of 2026-10-21 (tests)
 };
 TUNE.hard0f = { ...TUNE.hard0, fair: true }; // tests: the old Hard without peeking
-TUNE.hard4 = { ...TUNE.hard, pro4: false }; // tests: the Hard of 2026-11-28 (before the per-deck plans of 2026-12-15)
-TUNE.hard3 = { ...TUNE.hard, pro3: false, pro4: false }; // tests: the Hard of 2026-11-26 (before the patient play of 2026-11-28)
+TUNE.hard5 = { ...TUNE.hard, pro5: false }; // tests: the Hard of 2026-12-15 (before the user's LIFE-hit rules of 2026-12-16)
+TUNE.hard4 = { ...TUNE.hard, pro4: false, pro5: false }; // tests: the Hard of 2026-11-28 (before the per-deck plans of 2026-12-15)
+TUNE.hard3 = { ...TUNE.hard, pro3: false, pro4: false, pro5: false }; // tests: the Hard of 2026-11-26 (before the patient play of 2026-11-28)
 TUNE.hard2 = { ...TUNE.hard3, beam: 3, samples: 3, bsamples: 1 }; // tests: the Hard of 2026-11-06 (before 2026-11-26 "make bot harder")
 TUNE.hard1 = { ...TUNE.hard2, pro2: false }; // tests: the Hard of 2026-10-26 (before the user's 2026-11-06 list)
 // tests only: BOT_X='{"fair":true,...}' makes level hardx = hard (or BOT_XBASE=hard0) plus those settings (node; never in the browser)
@@ -71,12 +73,13 @@ function ninjaDeck(g: Game, me: PID): boolean { return allMine(g, me).filter((c)
 function hellDeck(g: Game, me: PID): boolean { return allMine(g, me).some((c) => c.def.name === 'สัญญาเลือด' || c.def.name === MEPHISTO); }
 /** a strong piece that stays home (lots of equipment, อาเธอร์): a React removal on the attack costs too much. */
 // user 2026-12-15: each character deck has its own plan (bot_plans.ts), found from the cards the bot plays with
+const ALL_PLANS: Plan[] = [...USER_PLANS, ...PLANS.filter((p) => !USER_PLANS.some((u) => u.id === p.id))];
 let PLAN: Plan | null = null;
 let PLAN_KEYS = new Set<string>();
 function planFor(g: Game, me: PID): Plan | null {
   const names = new Set(allMine(g, me).map((c) => c.def.name));
   let best: Plan | null = null, bestR = 0;
-  for (const pl of PLANS) {
+  for (const pl of ALL_PLANS) {
     if (!pl.keys.length) continue;
     const r = pl.keys.filter((k) => names.has(k)).length / pl.keys.length;
     if (r > bestR) { bestR = r; best = pl; }
@@ -84,6 +87,33 @@ function planFor(g: Game, me: PID): Plan | null {
   return bestR >= 0.66 ? best : null;
 }
 const isKey = (c: Card) => PLAN_KEYS.has(c.def.name);
+// how much the plan wants to keep a card instead of paying it as GEM (higher = paid later)
+function planPay(c: Card): number {
+  if (!PLAN) return 0;
+  const n = c.def.name;
+  let v = isKey(c) ? 6 : 0;
+  if (PLAN.noPay?.includes(n)) v += 30;
+  if (PLAN.noMagicPay && c.def.type === 'Magic') v += 12;
+  if (PLAN.payFirst?.includes(n)) v -= 6;
+  if (PLAN.paySecond?.includes(n)) v -= 2;
+  return v;
+}
+// user 2026-12-16 (all bots): never attack when the opponent can put a โล่มนุษย์ Avatar in the way that is at least as strong
+function shieldBlocks(g: Game, me: PID, att: Card, t: Card | null): boolean {
+  const ev = { kind: 'attack', actor: me, source: att, target: t, cancelled: false, depth: 0 } as Ev;
+  return shieldOptions(g, opp(me), ev).some((a) => { const [pa, ps] = estBattle(g, att, a); return ps >= pa; });
+}
+// user 2026-12-16 (Hard): how many LIFE hits this Battle Phase. A full clean board: 1-2 when no LIFE is up yet;
+// after clearing their Avatars, or with 1-2 LIFE up: 1; with 3+ up: none, unless this turn's hits surely win.
+function lifeCap(g: Game, me: PID, fl0: number, av0: number): number {
+  const o = P(g, opp(me)), fl = flippedLife(o);
+  const need = o.life.length - fl + 1;
+  const hitters = P(g, me).avatars.filter((a) => canAttack(g, me, a) && legalTargets(g, me, a).includes(null)).length;
+  if (o.avatars.length === 0 && hitters >= need) return 99;
+  if (fl >= 3) return 0;
+  if (av0 === 0 && fl0 === 0) return 2;
+  return 1;
+}
 function keepHome(a: Card): boolean { return a.def.name === ARTHUR || a.mods.length >= 2; }
 // The opponent's LIFE as the pros count it: 1-3 face up is the target; the 4th and 5th only matter on the way to the
 // kill (each LIFE card hit gives its owner an effect and cards, and at 4 face up เลือกจน gets better).
@@ -126,6 +156,7 @@ export function evaluate(g: Game, me: PID): number {
   const style = T.pro4 && PLAN ? PLAN.style : '';
   if (T.pro4 && PLAN) {
     for (const a of my.avatars) if (isKey(a)) s += 1.5;
+    if (PLAN.protect) for (const a of my.avatars) if (PLAN.protect.includes(a.def.name)) s += 3;
     for (const c of my.hand) if (isKey(c)) s += 0.8;
     if (style === 'aggro') s += 1.5 * flippedLife(o);
     if (style === 'control') { s += 0.5 * Math.min(6, my.hand.length); for (const c of my.hand) if (isReactCard(c)) s += 1.0; }
@@ -269,6 +300,10 @@ const Classic: Brain = {
       for (const a of mainActs(g, me)) {
         if (a.k === 'summon' && botNoSummon(findCard(g, a.uid))) continue; // linkbot item 2
         if (a.k === 'summon' && opening && summons >= 2) continue;
+        if (T.pro4 && PLAN?.holdUntilOppAvatars) { // user 2026-12-16: e.g. เมตตาระยะยาว waits for a board of 3+
+          const need = PLAN.holdUntilOppAvatars[findCard(g, a.uid)?.def.name || ''];
+          if (need && P(g, opp(me)).avatars.length < need) continue;
+        }
         if (T.pro2 && a.k === 'field' && a.label.includes('เตะไข่') && NGI.has(findCard(g, a.uid)?.def.name || '') && flippedLife(P(g, opp(me))) < 4) continue; // งี่เง่า: draw, not เตะไข่, unless it is the kill
         let s = T.noise ? (botRand() - 0.5) * 2 * T.noise : 0, c: Game | null = null;
         for (let k = 0; k < ns; k++) {
@@ -311,7 +346,8 @@ const Classic: Brain = {
       const f = fx(c);
       if (f && f.battleUse && f.battleUse(g, me, c)) castMagic(g, me, c, 0);
     }
-    let attacks = 0;
+    let attacks = 0, lifeHits = 0;
+    const fl0 = flippedLife(P(g, opp(me))), av0 = P(g, opp(me)).avatars.length;
     for (let guard = 0; guard < 10 && g.winner === null && !g.stopBattle; guard++) {
       // Battle-phase hand abilities (โกเอมอน when LIFE >= 3 face up)
       for (const c of [...P(g, me).hand]) {
@@ -355,15 +391,18 @@ const Classic: Brain = {
         for (const xs of [all, safe]) if (xs.length && !sets.some((y) => y.length === xs.length)) sets.push(xs);
         let ts = legalTargets(g, me, att);
         if (!conOk && ts.some((t) => !isConstruct(t))) ts = ts.filter((t) => !isConstruct(t));
+        const cap = T.pro5 ? lifeCap(g, me, fl0, av0) : 99;
         for (const t of ts) {
+          if (t === null && lifeHits >= cap) continue;
           for (const hs of sets) {
-            let s = 0, pen = 0;
+            let s = 0, pen = 0, blocked = false;
             for (let k = 0; k < bn; k++) {
               lookSeed = bdec + k * 977;
               const sim = look(g, me);
               const sa = findCard(sim, att.uid)!, st = t ? findCard(sim, t.uid) : null;
               // v14 features item 9: helpers give their buff in the Battle Phase first (applyBuff), then the attack
               for (const u of hs) { const su = findCard(sim, u.uid); if (su) applyBuff(sim, me, su, sa); }
+              if (k === 0 && shieldBlocks(sim, me, sa, st)) { blocked = true; break; }
               attack(sim, me, sa, st);
               // attacks that remain this turn still matter: play the rest quickly
               quickBattle(sim, me);
@@ -373,6 +412,7 @@ const Classic: Brain = {
               if (T.pro2) pen += attackPenalty(g, me, att, t, sim, attacks) / bn;
             }
             lookSeed = bdec;
+            if (blocked) continue;
             if (T.noise) s += (botRand() - 0.5) * 2 * T.noise;
             s -= pen;
             if (s > bestS) { bestS = s; pick = [att.uid, t ? t.uid : null, hs.map((u) => u.uid)]; }
@@ -385,6 +425,7 @@ const Classic: Brain = {
       if (g.winner !== null || !P(g, me).avatars.includes(a) || !canAttack(g, me, a) || !legalTargets(g, me, a).includes(t)) continue;
       attack(g, me, a, t);
       attacks++;
+      if (t === null) lifeHits++;
     }
   },
 
@@ -464,9 +505,9 @@ function reactStakes(g: Game, me: PID, ev: Ev): number {
 }
 
 /** A bot brain for a level. Each call sets the tuning used by evaluate() and the helpers above. */
-export function makeBot(level: Level | 'hard0' | 'hard0f' | 'hardx' | 'hard1' | 'hard2' | 'hard3' | 'hard4' = 'normal'): Brain {
+export function makeBot(level: Level | 'hard0' | 'hard0f' | 'hardx' | 'hard1' | 'hard2' | 'hard3' | 'hard4' | 'hard5' = 'normal'): Brain {
   const tune = TUNE[level] || TUNE.normal;
-  const bias = tune.pro3 ? (g: Game, p: PID, c: Card) => (isReactCard(c) ? 8 : 0) - 0.4 * c.def.gem + (tune.pro4 && isKey(c) ? 6 : 0) : null;
+  const bias = tune.pro3 ? (g: Game, p: PID, c: Card) => (isReactCard(c) ? 8 : 0) - 0.4 * c.def.gem + (tune.pro4 ? planPay(c) : 0) : null;
   const run = <R>(g: Game, me: PID, fn: () => R): R => {
     const prev = T, pp = PLAN, pk = PLAN_KEYS;
     T = tune;
