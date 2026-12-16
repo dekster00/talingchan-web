@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-12-16",
+   "title": "PUBLIC DECKS: bottcg.com tab · เด็คจาก bottcg.com",
+   "lines": [
+    "PUBLIC DECKS now has two tabs: decks from our community, and 826 decks players posted on bottcg.com since 1 Dec, each with its author. CARDS menu is now DECK RECIPE and PUBLIC DECKS. · หน้า PUBLIC DECKS มี 2 แท็บแล้ว: เด็คจากชุมชนของเรา และเด็คที่ผู้เล่นโพสต์บน bottcg.com ตั้งแต่ 1 ธ.ค. จำนวน 826 เด็ค พร้อมชื่อผู้สร้าง เมนู CARDS เหลือ DECK RECIPE และ PUBLIC DECKS"
+   ]
+  },
+  {
    "date": "2026-12-15",
    "title": "Coins removed · ยกเลิกเหรียญ",
    "lines": [
