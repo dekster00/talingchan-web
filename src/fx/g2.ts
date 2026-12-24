@@ -13,6 +13,8 @@ import { canChangeCtrl, takeControl, grantKw, landIs as landOn, isLandOn, placeL
 import { attach as attachCard, canWear, lifeDown } from '../engine.ts'; // v14d
 import { RULES, addRule, withSource, currentFight, toHand, toDeck, fieldZone, castAllowed, isAvatarDef, nameHas, costOf } from '../engine.ts';
 import { setSymbols, addNote } from '../view.ts';
+import { askChoose } from '../engine.ts'; // opus56
+const ALL_SYMS_G2 = ['เทพ', 'ยักษ์', 'คน', 'แมลง', 'สัตว์', 'รัททาทุย', 'นรก', 'ผี', 'หุ่นยนต์', 'ปลา', 'ต่างชาติ', 'เปรต', 'เอเลี่ยน', 'ฤษี', 'ต้นไม้', 'กะปอม', 'สัตว์มหัศจรรย์', 'ไซเบอร์', 'มังกร'];
 import { grantGet as grantGetB } from '../view.ts'; // cards-B (แดรกคูลา)
 
 // ---------- helpers (local copies of the cards2.ts ones, which are not exported) ----------
@@ -335,9 +337,10 @@ Object.assign(FX, {
     onAttack: (g, c, t) => {
       const p = c.ctrl;
       if (!once(g, p, 'peche:' + c.uid) || !P(g, p).hand.length) return;
-      const d = worst(P(g, p).hand, (x) => keepValue(g, x));
+      const low = Math.min(...P(g, p).hand.map((x) => keepValue(g, x)));
       const helps = t ? power(g, c) <= power(g, t) && power(g, c) + 2 > power(g, t) : false;
-      if (!d || !(helps || keepValue(g, d) < 1.5)) return;
+      if (!mayDo(g, c, 'discard 1 card for POWER +2 this turn', helps || low < 1.5)) return; // opus56: the player decides
+      const d = worst(P(g, p).hand, (x) => keepValue(g, x)); if (!d) return;
       markOnce(g, P(g, p), 'peche:' + c.uid); discard(g, p, d); boost(c, 2);
     },
   },
@@ -345,9 +348,9 @@ Object.assign(FX, {
     keep: 3,
     onAttack: (g, c) => {
       const p = c.ctrl;
-      if (!once(g, p, 'kop:' + c.uid) || !P(g, p).hand.length || P(g, p).deck.length < 4) return;
-      const d = worst(P(g, p).hand, (x) => keepValue(g, x));
-      if (!d || keepValue(g, d) > 3) return;
+      if (!once(g, p, 'kop:' + c.uid) || !P(g, p).hand.length || !deckRoom(g, p, 3)) return;
+      if (!mayDo(g, c, 'discard 1 card to สอดแนม 3 and take a เครื่องจักร', Math.min(...P(g, p).hand.map((x) => keepValue(g, x))) <= 3)) return; // opus56
+      const d = worst(P(g, p).hand, (x) => keepValue(g, x)); if (!d) return;
       markOnce(g, P(g, p), 'kop:' + c.uid); discard(g, p, d);
       peek(g, p, 3, (top) => { takeHand(g, p, top, (x) => symIs(x, 'เครื่องจักร')); }, 'bottom');
     },
@@ -388,8 +391,9 @@ Object.assign(FX, {
     keep: 3,
     jutsu: (g, c) => {
       const p = c.ctrl;
-      const t = best(P(g, opp(p)).avatars, (a) => value(g, a));
-      if (!t || value(g, t) <= value(g, c) || P(g, p).hand.length === 0) return;
+      const foes = P(g, opp(p)).avatars;
+      if (!foes.length || P(g, p).hand.length === 0 || !mayDo(g, c, 'จุติ: discard 1 card, toss a coin: heads destroys the chosen Avatar, tails destroys this one', Math.max(...foes.map((a) => value(g, a))) > value(g, c))) return; // opus56
+      const t = best(foes, (a) => value(g, a)); if (!t) return;
       discardWorst(g, p, 1);
       if (coin(g)) { log(g, 'coin: heads'); destroy(g, t, p); } else { log(g, 'coin: tails'); destroy(g, c, p); }
     },
@@ -540,7 +544,8 @@ Object.assign(FX, {
       let k = 0, kn = -1; for (const [cost, n] of cnt) if (n > kn) { kn = n; k = cost; }
       if (!o.hand.length) return;
       const x = o.hand[Math.floor(rand(g) * o.hand.length)];
-      log(g, `ด่านลอย calls cost ${k}, reveals ${x.def.name}`);
+      { const cs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; k = askChoose(g, 'ด่านลอย: choose a Cost (0-9) · เลือกค่า Cost', cs.map(String), Math.min(9, k)); } // opus56: the player chooses
+    log(g, `ด่านลอย calls cost ${k}, reveals ${x.def.name}`);
       if (isA(x) && x.def.cost === k) discard(g, opp(p), x);
     },
   },
@@ -686,7 +691,7 @@ Object.assign(FX, {
     protectSelf: (g, c, by) => {
       if (by === c.ctrl) return false;
       const air = P(g, c.ctrl).avatars.find((a) => a.def.name === 'อากาศยานผู้กล้า : แอร์ซิด รีฟลักซ์' && !silenced(g, a));
-      if (!air || value(g, air) >= value(g, c)) return false;
+      if (!air || !mayDo(g, air, `is destroyed instead of ${c.def.name}`, value(g, air) < value(g, c))) return false; // opus56
       log(g, 'แอร์ซิด รีฟลักซ์ is destroyed instead');
       destroy(g, air, c.ctrl);
       return true;
@@ -842,8 +847,9 @@ Object.assign(FX, {
       let k = '', kn = -1; for (const [s, n] of cnt) if (n > kn) { kn = n; k = s; }
       if (!o.hand.length) return;
       const x = o.hand[Math.floor(rand(g) * o.hand.length)];
-      log(g, `ผมขอค้าน calls ${k}, reveals ${x.def.name}`);
-      if (isA(x) && x.def.symbol === k) discard(g, opp(p), x);
+      { const ss = ALL_SYMS_G2; k = ss[askChoose(g, 'ผมขอค้าน !!: choose a Symbol · เลือก Symbol', ss, Math.max(0, ss.indexOf(k)))]; } // opus56: the player declares
+    log(g, `ผมขอค้าน calls ${k}, reveals ${x.def.name}`);
+      if (isA(x) && symIs(x, k)) discard(g, opp(p), x);
     },
   },
   'ซุปเปอร์สแน็ค !!': {

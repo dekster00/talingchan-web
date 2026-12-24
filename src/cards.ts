@@ -419,11 +419,12 @@ export const FX: Record<string, Fx> = {
     keep: 4,
     jutsu: (g, c) => {
       const p = c.ctrl;
-      const t = best(oppTargets(g, p, false).filter((a) => symAny(a, ['คน', 'เทพ', 'นรก']) && canChangeCtrl(g, a, p, c)), (a) => value(g, a));
+      const foes = oppTargets(g, p, false).filter((a) => symAny(a, ['คน', 'เทพ', 'นรก']) && canChangeCtrl(g, a, p, c)); // opus56: asks first
       // with 4 real Avatars, sacrificing a token would not free a slot for the stolen one
       // bugfix4 (user 2026-10-30, replaces audit Q15): "Avatar ใบอื่น" = never itself
       const fodder = P(g, p).avatars.filter((a) => a !== c && (realAvatars(P(g, p)).length < 4 || !a.token));
-      if (!t || fodder.length === 0 || value(g, t) < 3) return;
+      if (!foes.length || fodder.length === 0 || !mayDo(g, c, 'จุติ: เซ่นไหว้ another Avatar of yours to take control of an opposing one', Math.max(...foes.map((a) => value(g, a))) >= 3)) return;
+      const t = best(foes, (a) => value(g, a)); if (!t) return;
       if (!sacrifice(g, p, fodder, 1)) return;
       if (!canPlaceAvatar(P(g, p)) || !P(g, opp(p)).avatars.includes(t)) return;
       if (!takeControl(g, t, p, 'avatars', c)) return;

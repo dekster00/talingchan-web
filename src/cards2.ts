@@ -235,10 +235,14 @@ const NEW: Record<string, Fx> = {
   'งี่เง่ากับงอแง': { keep: 2.5 }, // filled below (shared with งี่เง่า และ งอแง)
   'ไอ้ดำ จากนรก': {
     keep: 3.5,
-    onKill: (g, c) => {
-      const p = c.ctrl; if (g.active !== p || !once(g, p, 'aidam')) return; // only after a battle it attacked in
-      const f = worst(P(g, p).avatars.filter((a) => a !== c && a.asleep), (a) => value(g, a));
-      if (f && value(g, f) < value(g, c)) { markOnce(g, P(g, p), 'aidam'); destroy(g, f, p); c.asleep = false; }
+    // opus56: after any fight it attacked in (not only a win), any other Avatar of ours, and the player may refuse
+    afterFight: (g, c, att, target) => {
+      const p = c.ctrl; if (att !== c || !target || g.active !== p || !c.asleep || !P(g, p).avatars.includes(c) || !once(g, p, 'aidam')) return;
+      const human = humanDeciding(g);
+      const pool = P(g, p).avatars.filter((a) => a !== c && (human || a.asleep));
+      const f0 = [...pool].sort((x, y) => value(g, x) - value(g, y))[0];
+      if (!f0 || !mayDo(g, c, 'เซ่นไหว้ another Avatar to wake up', value(g, f0) < value(g, c))) return;
+      markOnce(g, P(g, p), 'aidam'); if (sacrifice(g, p, pool, 1)) c.asleep = false;
     },
   },
   'สุวรรณ': {
@@ -1328,10 +1332,17 @@ function colorsOn(g: Game, p: PID) {
 function mordred(g: Game, w: Card) {
   if (!w.def.name.includes('มอเดรด')) return;
   const p = w.ctrl; if (!once(g, p, 'mordred')) return;
-  const f = worst(P(g, p).avatars.filter((a) => a !== w), (a) => value(g, a));
-  const k = best(hellAvatars(g, p, (x) => knight(x) && colorIs(x, 'ฟ้า')), (x) => value(g, x));
-  if (!f || !k) return;
-  markOnce(g, P(g, p), 'mordred'); destroy(g, f, p); knightSummon(g, p, k, 'jutsu');
+  const mine = P(g, p).avatars.filter((a) => a !== w), ks = hellAvatars(g, p, (x) => knight(x) && colorIs(x, 'ฟ้า'));
+  if (!mine.length || !ks.length) return;
+  // opus56: optional ("สั่งใช้"); the bot only trades up
+  const lo = Math.min(...mine.map((a) => value(g, a))), hi = Math.max(...ks.map((x) => value(g, x)));
+  if (!decide(g, p, () => mayDo(g, w, 'เซ่นไหว้ another Avatar to summon a blue "อัศวินโต๊ะกลม" from Hell', hi >= lo))) return;
+  decide(g, p, () => {
+    if (!sacrifice(g, p, mine, 1)) return;
+    markOnce(g, P(g, p), 'mordred');
+    const k = best(hellAvatars(g, p, (x) => knight(x) && colorIs(x, 'ฟ้า')), (x) => value(g, x));
+    if (k) knightSummon(g, p, k, 'jutsu');
+  });
 }
 
 Object.assign(FX, NEW);

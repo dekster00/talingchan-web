@@ -554,7 +554,7 @@ export function botMulligan(g: Game, p: PID): Card[] {
   if (cheap.length >= 2 && mid.length > 1) keep.add(mid[1]);
   const react = hand.find((c) => isReactCard(c));
   if (react) keep.add(react);
-  const land = hand.find((c) => c.def.type === 'Land');
+  const land = hand.find((c) => c.def.type === 'Magic' && c.def.subtype === 'Land');
   if (land && cheap.length >= 1) keep.add(land);
   if (cheap.length >= 2) { // a good start: only the clunky cards go back
     for (const c of hand) if (!keep.has(c) && c.def.type === 'Magic' && c.def.subtype !== 'React' && hand.filter((x) => x.def.type === 'Magic' && keep.has(x)).length < 2) keep.add(c);

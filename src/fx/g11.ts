@@ -48,7 +48,7 @@ const killScore = (g: Game, p: PID, x: Card) => (x.ctrl !== p && x.owner !== p ?
 const notOnly = (x: Card) => !x.def.only;
 
 // ===== 1. พระอิศวร ผู้เมตตา / พระนารายณ์ ผู้คุ้มครอง =====
-import { inLink as inLinkG11 } from '../engine.ts'; // 2026-11-27
+import { inLink as inLinkG11, humanSeat, cardText } from '../engine.ts'; // 2026-11-27; opus56
 import { shivaDestroy as shivaDestroyG11 } from './g6.ts';
 const ISHVARA = 'พระอิศวร ผู้เมตตา';
 const NARAI = 'พระนารายณ์ ผู้คุ้มครอง';
@@ -119,7 +119,7 @@ Object.assign(FX, {
     leaveGuard: noAbilityDestroy((g, self, t) => (t.f[SAFE] || 0) >= g.turn && t.ctrl === self.ctrl),
     // user 2026-11-27: this ability sits under [Link พระนารายณ์ ผู้คุ้มครอง]: it can be used only while in Link
     fieldActs: (g, p, c) => [act(`${ISHVARA}: destroy a card on the field`, (g2) => inMain(g2, p) && onField(g2, c) && inLinkG11(g2, c) && once(g2, p, 'ishvara:' + c.uid)
-      && (humanDeciding(g2) || fieldCards(g2).some((x) => x.ctrl !== p && x.owner !== p)),
+      && (humanSeat(g2, p) || fieldCards(g2).some((x) => x.ctrl !== p && x.owner !== p)),
     (g2) => {
       use(g2, p, 'ishvara:' + c.uid);
       shivaDestroyG11(g2, p, false, `${ISHVARA}: destroy a card on the field`); // 2026-11-27: Magic Zone cards / Land too
@@ -208,14 +208,14 @@ Object.assign(FX, {
   } as Fx,
   'อเมทิสโต้': {
     keep: 3, jutsu: jewelJutsu('ม่วง'),
-    fieldActs: (g, p, c) => [act('อเมทิสโต้: scout 3, order them on top', (g2) => inMain(g2, p) && onField(g2, c) && once(g2, p, 'amethyst:' + c.uid) && P(g2, p).deck.length >= 2
-      && humanDeciding(g2),
+    fieldActs: (g, p, c) => [act('อเมทิสโต้: scout 3, order them on top', (g2) => inMain(g2, p) && onField(g2, c) && once(g2, p, 'amethyst:' + c.uid) && P(g2, p).deck.length >= 1
+      && humanSeat(g2, p),
     (g2) => { use(g2, p, 'amethyst:' + c.uid); scoutDeck(g2, p, 3, () => {}, 'top', 'อเมทิสโต้'); })],
   } as Fx,
   'บักเจด': {
     keep: 3, jutsu: jewelJutsu('เขียว'),
     fieldActs: (g, p, c) => [act('บักเจด: rest it, an Avatar can\'t be chosen by opposing Magic this turn', (g2) => inMain(g2, p) && onField(g2, c) && !c.asleep && once(g2, p, 'jade:' + c.uid)
-      && humanDeciding(g2),
+      && humanSeat(g2, p),
     (g2) => {
       use(g2, p, 'jade:' + c.uid); rest(g2, c);
       const t = pick1(P(g2, p).avatars, (a) => value(g2, a), 'บักเจด: this Avatar can\'t be chosen by opposing Magic this turn');
@@ -361,7 +361,7 @@ Object.assign(FX, {
     keep: 3, tieWin: true,
     jutsu: (g, c) => {
       const pl = P(g, c.ctrl);
-      const t = pick1(pl.deck.filter((x) => x.def.type === 'Magic' && /ไอ้นัท|เซอร์นัท/.test(x.def.effect || '')), (x) => keepValue(g, x), 'พีแมน: a ไอ้นัท / เซอร์นัท Magic from your Deck to hand');
+      const t = pick1(pl.deck.filter((x) => x.def.type === 'Magic' && /ไอ้นัท|เซอร์นัท/.test(cardText(x))), (x) => keepValue(g, x), 'พีแมน: a ไอ้นัท / เซอร์นัท Magic from your Deck to hand');
       if (t) addToHand(g, t, c.ctrl, { from: 'deck' });
       shuffle(g, pl.deck);
     },
@@ -372,7 +372,7 @@ Object.assign(FX, {
   'อีสานสลิงเกอร์ ดิว': {
     keep: 3,
     fieldActs: (g, p, c) => [act('ดิว: ธรณีสูบ, อีสานสลิงเกอร์ POWER +1 per 3', (g2) => inMain(g2, p) && onField(g2, c) && once(g2, p, 'dew:' + c.uid) && !!landIs(g2, 'โคกอีสานนูน')
-      && P(g2, p).deck.length >= 4 && (humanDeciding(g2) || P(g2, p).deck.length >= 15),
+      && P(g2, p).deck.length >= 4 && (humanSeat(g2, p) || P(g2, p).deck.length >= 15),
     (g2) => {
       use(g2, p, 'dew:' + c.uid);
       const room = P(g2, p).deck.length - 1;
@@ -588,7 +588,7 @@ Object.assign(FX, {
     canCast: (g, p) => P(g, p).avatars.some((a) => symIs(a, 'ฤษี')),
     modTarget: (g, p) => best(P(g, p).avatars.filter((a) => symIs(a, 'ฤษี')), (a) => (a.asleep ? 0 : 3) + power(g, a)),
     onAttach: (g, m, w) => { addPower(g, w, 3, 'turn', m); },
-    fieldActs: (g, p, c) => [act('น้ำชูกำลัง: put it under the Deck: a ฤษี POWER +1', (g2) => inMain(g2, p) && c.wearer >= 0 && humanDeciding(g2),
+    fieldActs: (g, p, c) => [act('น้ำชูกำลัง: put it under the Deck: a ฤษี POWER +1', (g2) => inMain(g2, p) && c.wearer >= 0 && humanSeat(g2, p),
       (g2) => {
         if (!toDeck(g2, c, 'bottom', { cost: true })) return;
         const t = pick1(P(g2, p).avatars.filter((a) => symIs(a, 'ฤษี')), (a) => power(g2, a), 'น้ำชูกำลัง: a {ฤษี} Avatar POWER +1');

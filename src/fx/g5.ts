@@ -90,12 +90,13 @@ function hellToBottom(g: Game, p: PID, c: Card) { detach(g, c); P(g, p).deck.pus
 // The top face-down LIFE card (the next one to flip)
 const topLife = (g: Game, p: PID) => P(g, p).life.find((l) => !l.faceUp);
 // Guess the card type on top of the opponent's Deck: the most common type left in it.
-function declareType(g: Game, p: PID): string {
+export function declareType(g: Game, p: PID): string {
   const cnt: Record<string, number> = {};
   for (const c of P(g, opp(p)).deck) cnt[c.def.type] = (cnt[c.def.type] || 0) + 1;
   let bt = 'Avatar', bv = -1;
   for (const [t, v] of Object.entries(cnt)) if (v > bv) { bv = v; bt = t; }
-  return bt;
+  const ts = ['Avatar', 'Magic', 'Construct']; // opus56: the player declares it
+  return ts[askChoose(g, "Declare the type of the opponent's top card · ประกาศประเภทของการ์ดใบบนสุด", ts, Math.max(0, ts.indexOf(bt)))];
 }
 const d6 = (g: Game) => rollDie(g); // emits the 'roll' event
 
@@ -466,7 +467,7 @@ const NEW: Record<string, Fx> = {
     staticPower: (g, c) => { noAttackIf(c, g, true); return 0; },
     endPhase: (g, c) => {
       const p = c.ctrl;
-      if (!once(g, p, 'emt:' + c.uid)) return;
+      if (!once(g, p, 'emt:' + c.uid) || !mayDo(g, c, 'End Phase: destroy an opposing Avatar, then 1 damage to LIFE', true)) return; // opus56
       markOnce(g, P(g, p), 'emt:' + c.uid);
       const t = best(P(g, opp(p)).avatars, (a) => value(g, a));
       if (t) destroy(g, t, p);
@@ -478,7 +479,8 @@ const NEW: Record<string, Fx> = {
     // only in our own End Phase (confirmed by the user, v14)
     endPhase: (g, c) => {
       const p = c.ctrl;
-      if (!once(g, p, 'daisy:' + c.uid)) return;
+      const bf = (x: Card) => isA(x) && named(x, 'ผีเสื้อ') && symIs(x, 'สัตว์มหัศจรรย์');
+      if (!once(g, p, 'daisy:' + c.uid) || !P(g, p).deck.some(bf) || !canPlaceAvatar(P(g, p)) || !mayDo(g, c, 'End Phase: summon a "ผีเสื้อ" from the Deck', true)) return; // opus56
       markOnce(g, P(g, p), 'daisy:' + c.uid);
       fromZoneSummon(g, p, P(g, p).deck, (x) => named(x, 'ผีเสื้อ') && symIs(x, 'สัตว์มหัศจรรย์'));
       shuffle(g, P(g, p).deck);

@@ -25,6 +25,7 @@ import {
 } from '../engine.ts';
 import { withSource, type AbilityPart, drawPhaseNo, addToHand, summonAllowed as summonAllowedB18 } from '../engine.ts';
 import { gameOf as gameOfCard } from '../view.ts';
+import { humanSeat as humanSeatE } from '../engine.ts'; // opus56
 import { ensureWear } from './g5.ts';
 
 // ---------- card text (for "has X in its Text Box" checks) ----------
@@ -349,7 +350,7 @@ Object.assign(FX, {
     onKill: (g, c) => {
       const p = c.ctrl, pl = P(g, p);
       const ok = (x: Card) => isA(x) && named(x, 'ริกกี้') && hasSym(g, x, 'แมลง') && x.def.name !== c.def.name;
-      if (!pl.deck.some(ok)) return;
+      if (!pl.deck.some(ok) || !pl.avatars.includes(c) || !mayDo(g, c, 'send it to Hell, summon a "ริกกี้" {แมลง} from the Deck', true)) return; // opus56
       toHell(g, c);
       fromZoneSummon(g, p, pl.deck, ok, 'jutsu');
       shuffle(g, pl.deck);
@@ -415,7 +416,11 @@ Object.assign(FX, {
   'อีสานสลิงเกอร์ ปิ่น': {
     keep: 3.5,
     kickIf: (g) => !!landOn(g, 'โคกอีสานนูน'),
-    onAttack: (g, c) => { if (!!landOn(g, 'โคกอีสานนูน')) mill(g, c.ctrl, 3); },
+    // opus56: ธรณีสูบ 3 is for moving the attack to LIFE; in other attacks the player may still use it
+    onAttack: (g, c, target) => {
+      if (!landOn(g, 'โคกอีสานนูน')) return;
+      if ((!target && P(g, opp(c.ctrl)).avatars.length > 0) || (humanDeciding(g) && mayDo(g, c, 'ธรณีสูบ 3', false))) mill(g, c.ctrl, 3);
+    },
   },
   // v14: while โรงเรียนเวทย์มนต์ is the Land, the opponent can't use Land Magic at all (FX.blockCast)
   'กัฟแดน ผู้อำนวยการจอมเวทย์': {
@@ -581,7 +586,8 @@ Object.assign(FX, {
     keep: 3.5,
     onKill: (g, c) => {
       const p = c.ctrl;
-      if (g.active !== p || !once(g, p, 'pvan:' + c.uid) || P(g, p).hand.length < 2 || !P(g, p).avatars.some((a) => a !== c && named(a, 'วานร'))) return;
+      if (g.active !== p || !once(g, p, 'pvan:' + c.uid) || P(g, p).hand.length < 1 || !P(g, p).avatars.some((a) => a !== c && named(a, 'วานร'))) return;
+      if (!mayDo(g, c, 'discard 1 card to wake up', P(g, p).hand.length >= 2)) return; // opus56
       markOnce(g, P(g, p), 'pvan:' + c.uid);
       if (discardWorst(g, p, 1)) c.asleep = false;
     },
@@ -827,7 +833,7 @@ Object.assign(FX, {
     keep: 8,
     // other-team audit Q19 (user): "การ์ด บนสนาม" = any card on the field, either side (the bot aims at the opponent's)
     jutsu: (g, c) => { shivaDestroy(g, c.ctrl, false); },
-    fieldActs: (g, p, c) => [act('พระอิศวร: destroy a card', (g2) => inMain(g2, p) && once(g2, p, 'shiva') && (anyOppCard(g2, p) || humanDeciding(g2)),
+    fieldActs: (g, p, c) => [act('พระอิศวร: destroy a card', (g2) => inMain(g2, p) && once(g2, p, 'shiva') && (anyOppCard(g2, p) || humanSeatE(g2, p)),
       (g2) => { markOnce(g2, P(g2, p), 'shiva'); shivaDestroy(g2, p, true); })],
   },
   'พระนารายณ์ เทพผู้พิทักษ์': {

@@ -379,7 +379,8 @@ const NEW: Record<string, any> = {
     modPower: (g: Game, m: Card, w: Card) => (isTank(w) ? 1 : 0),
     onWearerKill: (g: Game, m: Card, w: Card) => {
       if (g.active !== w.ctrl || !w.asleep) return;
-      if (w.def.name === TANK_NOGEAR && !w.mods.some((x) => x !== m && wornAv(x))) return; // it would lose the ability to attack
+      if (w.def.name === TANK_NOGEAR && !w.mods.some((x) => x !== m && wornAv(x)) && !humanDecidingG1(g)) return; // it would lose the ability to attack
+      if (!mayDo(g, m, `destroy it (worn) to wake ${w.def.name}`, true)) return; // opus56
       detach(g, m); P(g, m.owner).hell.push(m); w.asleep = false; refreshTank(g, w);
       log(g, 'จ่าแดงเดือด is destroyed: ' + w.def.name + ' wakes up');
     },
@@ -414,10 +415,11 @@ const NEW: Record<string, any> = {
     keep: 2.5,
     canCast: (g: Game, p: PID) => deckRoom(g, p, 3),
     resolve: (g: Game, p: PID) => {
-      const pl = P(g, p); const top = pl.deck[0];
-      if (!top) return;
-      if (isA(top) && symIs(top, 'คน') && top.def.cost <= 3 && canPlaceAvatar(pl) && summon(g, p, top, 'effect')) return;
-      if (pl.deck[0] === top) { pl.deck.shift(); pl.deck.push(top); }
+      const pl = P(g, p);
+      scoutDeck(g, p, 1, (cs) => { // opus56: a real สอดแนม (both players see the card)
+        const top = cs[0];
+        if (top && isA(top) && symIs(top, 'คน') && top.def.cost <= 3 && canPlaceAvatar(pl) && summon(g, p, top, 'effect')) cs.splice(0, 1);
+      }, 'bottom', 'ใบดำใบแดง');
     },
   },
   'ขึ้นมาเร็ว ไอ้ลูกลิง !!': {
@@ -874,8 +876,10 @@ const NEW: Record<string, any> = {
       return true;
     },
     onAttack: (g: Game, c: Card) => {
-      const f = worst(P(g, c.ctrl).avatars.filter((a) => a !== c && isRat(a) && (rat111(a) || a.token || value(g, a) < 4)), (a) => value(g, a));
-      if (f && destroy(g, f, c.ctrl)) c.asleep = false;
+      const human = humanDecidingG1(g); // opus56: the player may refuse and picks any รัททาทุย
+      const pool = P(g, c.ctrl).avatars.filter((a) => a !== c && isRat(a) && (human || rat111(a) || a.token || value(g, a) < 4));
+      if (!pool.length || !mayDo(g, c, 'เซ่นไหว้ a รัททาทุย to wake up', true)) return;
+      if (sacrifice(g, c.ctrl, pool, 1)) c.asleep = false;
     },
   },
   'รัททาทุย พาหะ': { keep: 1.5, battle: (g: Game, c: Card, other: Card) => { other.temp.push({ power: -1, until: RULE_GAME, src: c.uid }); } }, // v31 user ruling: POWER -1 permanently

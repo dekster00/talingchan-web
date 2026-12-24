@@ -322,8 +322,9 @@ Object.assign(FX, {
     onKill: (g: Game, c: Card) => {
       const p = c.ctrl, pl = P(g, p);
       if (g.active !== p) return;
-      const t = best(pl.deck.filter((x) => x.def.name === 'หุ่นนักรบผู้กล้า : ไมเกรน' || x.def.name === 'หุ่นนักรบผู้กล้า ไมเกรน'), (x) => value(g, x));
-      if (!t) return;
+      const mig = pl.deck.filter((x) => x.def.name === 'หุ่นนักรบผู้กล้า : ไมเกรน' || x.def.name === 'หุ่นนักรบผู้กล้า ไมเกรน');
+      if (!mig.length || !pl.avatars.includes(c) || !mayDo(g, c, 'send it to Hell, summon ไมเกรน from the Deck', true)) return; // opus56
+      const t = best(mig, (x) => value(g, x)); if (!t) return;
       const mods = c.mods.splice(0); for (const m of mods) m.wearer = -1;
       toHell(g, c);
       const ok = summon(g, p, t, 'jutsu') && pl.avatars.includes(t);
@@ -810,9 +811,11 @@ Object.assign(FX, {
     keep: 2,
     drawPhase: (g: Game, s: Card) => {
       const pl = P(g, s.ctrl);
-      if (flippedLife(pl) < 2 || !pl.mz.includes(s)) return;
-      detach(g, s); P(g, s.owner).hell.push(s);
-      const l = pl.life.filter((x) => x.faceUp).pop(); if (l) lifeDown(g, pl.id, l);
+      if (flippedLife(pl) < 1 || !pl.mz.includes(s) || !mayDo(g, s, 'destroy it to turn one of your face-up LIFE cards face down', flippedLife(pl) >= 2)) return; // opus56: optional, the player picks the LIFE
+      if (!destroy(g, s, pl.id, false, { cost: true })) return;
+      const up = pl.life.filter((x) => x.faceUp);
+      const lc = pickN(up.map((x) => x.card), 1, (x) => up.findIndex((y) => y.card === x), { title: 'ตู้วารีบำบัด: a LIFE card to turn face down · เลือก LIFE Card ที่จะคว่ำ' })[0];
+      const l = up.find((x) => x.card === lc); if (l) lifeDown(g, pl.id, l);
       log(g, 'ตู้วารีบำบัด: LIFE turned face down');
     },
   },

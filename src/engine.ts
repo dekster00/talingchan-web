@@ -729,7 +729,8 @@ function removeFrom(arr: Card[], c: Card) { const i = arr.indexOf(c); if (i >= 0
 export function detach(g: Game, c: Card) {
   if (c.f && c.f.modOff) delete c.f.modOff; // BT13-009: only while it is worn
   for (const pl of g.p) {
-    if (removeFrom(pl.hand, c) || removeFrom(pl.avatars, c) || removeFrom(pl.hell, c) || removeFrom(pl.deck, c) || removeFrom(pl.exile, c) || removeFrom(pl.mz, c)) return;
+    if (removeFrom(pl.hell, c)) { c.temp = []; return; } // opus56: no leftover POWER from the fight it died in
+    if (removeFrom(pl.hand, c) || removeFrom(pl.avatars, c) || removeFrom(pl.deck, c) || removeFrom(pl.exile, c) || removeFrom(pl.mz, c)) return;
     for (const a of pl.avatars) if (removeFrom(a.mods, c)) { c.wearer = -1; return; }
   }
   if (g.land === c) g.land = null;
@@ -760,7 +761,7 @@ export function toHand(g: Game, c: Card, p: PID = c.owner, o: LeaveOpts = {}): b
 export function toExile(g: Game, c: Card, o: LeaveOpts = {}): boolean {
   return leaveTo(g, c, 'exile', o, () => P(g, c.owner).exile.push(c));
 }
-export function discard(g: Game, p: PID, c: Card) { const w = discardWatched(g, c); detach(g, c); P(g, p).hell.push(c); if (w) noteDiscard(g, c); } // v14b: FX.onDiscard
+export function discard(g: Game, p: PID, c: Card) { const w = discardWatched(g, c); detach(g, c); P(g, c.owner).hell.push(c); if (w) noteDiscard(g, c); c.ctrl = c.owner; } // v14b: FX.onDiscard; opus56: a taken card goes to its OWNER's Hell
 
 // Destroy an Avatar (or, v14, a Construct) on the field. `by` = player whose card caused it (null = rules/battle).
 // o (v14): cost = เซ่นไหว้ as a cost (no protection); src = the card causing it (default: current source).
@@ -1335,7 +1336,7 @@ function castBody(g: Game, p: PID, c: Card, opt: number, f: any, pl: Player, kin
   respond(g, ev);
   // simplify1: FX.onCastToHell(g, self): this Magic went to Hell straight from its cast (cancelled, or a Modification
   // with no legal wearer left); a resolved Normal Magic is reported too
-  const castToHell = () => { pl.hell.push(c); const hf = fx(c); if (hf && hf.onCastToHell && pl.hell.includes(c)) decide(g, p, () => withSource(c, () => hf.onCastToHell!(g, c))); };
+  const castToHell = () => { const home = P(g, c.owner).hell; home.push(c); c.ctrl = c.owner; const hf = fx(c); if (hf && hf.onCastToHell && home.includes(c)) decide(g, p, () => withSource(c, () => hf.onCastToHell!(g, c))); };
   if (ev.cancelled) {
     // bugfix14 (user 2026-11-06): a Land cast over the Land in play and cancelled (ชายจากอนาคต): the old Land was already
     // being replaced, so it goes to Hell too and no Land is left
@@ -1413,7 +1414,7 @@ export function mainActs(g: Game, p: PID): Act[] {
   for (const c of pl.hand) {
     const f = fx(c);
     if (c.def.type === 'Construct') {
-      if (pl.mz.filter((x) => x.def.type === 'Construct' && x.def.name === c.def.name).length < (c.def.czMax || 1) && bestPayment(g, p, costOf(g, p, c), [c], c) !== null) acts.push({ k: 'summon', uid: c.uid, opt: 0, label: `build ${c.def.name}` });
+      if (pl.mz.filter((x) => x.def.type === 'Construct').length < 3 && pl.mz.filter((x) => x.def.type === 'Construct' && x.def.name === c.def.name).length < (c.def.czMax || 1) && bestPayment(g, p, costOf(g, p, c), [c], c) !== null) acts.push({ k: 'summon', uid: c.uid, opt: 0, label: `build ${c.def.name}` });
     } else if (isAvatarDef(c.def)) {
       if (canPlaceAvatar(pl, false, c) && !(f && f.noHandSummon) && !uniqueBlocked(g, p, c) && summonAllowed(g, p, c, 'paid') && bestPayment(g, p, costOf(g, p, c), [c], c) !== null) acts.push({ k: 'summon', uid: c.uid, opt: 0, label: `summon ${c.def.name}` });
       if (f && f.handActs && abilityAllowed(g, p, c)) f.handActs(g, p, c).forEach((a, i) => { if (a.can(g)) acts.push({ k: 'hand', uid: c.uid, opt: i, label: a.label }); });
@@ -1699,7 +1700,7 @@ function killed(g: Game, winner: Card, loser: Card, by: PID) {
     if (l) { l.faceUp = true; log(g, `${winner.def.name}: flips P${q}'s top LIFE card (granted by เซนเซไฮ)`); scanLife(g, q); }
   }
   const f = fx(winner);
-  if (f && f.onKill && !silenced(g, winner)) decide(g, winner.ctrl, () => f.onKill!(g, winner, loser, lpow, lp));
+  if (f && f.onKill && !silenced(g, winner)) decide(g, winner.ctrl, () => withSource(winner, () => f.onKill!(g, winner, loser, lpow, lp)));
   for (const m of [...winner.mods]) { const mf = fx(m); if (mf && mf.onWearerKill) decide(g, winner.ctrl, () => mf.onWearerKill!(g, m, winner, lpow, lp)); }
 }
 /** bugfix17: a fight forced by an effect (โคกอีสานนูน): a and b fight without attacking or resting (no React windows,
@@ -1748,7 +1749,7 @@ export function playTurn(g: Game) {
   if (!(g.turn === 1) && pl.once['noDraw'] !== g.turn && !dpSkip) draw(g, p, 1);
   if (g.turn === 1 && g.firstDraw2) draw(g, p, 2);
   if (pl.hand.length < 3 && pl.once['noDraw'] !== g.turn) draw(g, p, 3 - pl.hand.length);
-  for (const s of [...pl.avatars, ...pl.mz.filter((x) => !isLand(x))]) { const f = fx(s); if (f && f.drawPhase) f.drawPhase(g, s); }
+  for (const s of [...pl.avatars, ...pl.mz.filter((x) => !isLand(x))]) { const f = fx(s); if (f && f.drawPhase) decide(g, s.ctrl, () => withSource(s, () => f.drawPhase!(g, s))); }
   ctrlBackAfterDraw(g, p); // simplify1: "control ... until the end of its owner's next Draw Phase" (ctrlUntilOwnerDraw)
   if (g.winner !== null) return;
   // Main Phase
@@ -2668,6 +2669,7 @@ export function canWear(g: Game, mod: Card, wearer: Card): boolean {
 /** Attach mod to wearer (from anywhere) if canWear; runs FX.onAttach. Returns false (mod not moved) when it can't. */
 export function attach(g: Game, mod: Card, wearer: Card, runHook = true): boolean {
   if (!canWear(g, mod, wearer)) return false;
+  if (mod.mods.length) dropMods(g, mod); // opus56: an Avatar that becomes a worn card drops what it wore itself
   detach(g, mod);
   mod.wearer = wearer.uid; wearer.mods.push(mod);
   const f = fx(mod);

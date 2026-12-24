@@ -69,7 +69,7 @@ function pilotSleep(g: Game, w: Card) {
 /** "เทิร์นเรา: when this fights a sleeping Avatar" ("ทุกเทิร์น" while it wears a pilot). */
 const vsSleeper = (self: number, foe: number): Fx['battle'] => (g, c, other) => {
   if (!isA(other) || !other.asleep || (g.active !== c.ctrl && !pilotOf(c))) return;
-  addPower(g, c, self, 'turn', c);
+  if (self) addPower(g, c, self, 'turn', c);
   if (foe) addPower(g, other, foe, 'turn', c);
 };
 /** Lost a fight: the worn pilot may go back to its owner's hand (the Avatar itself is still destroyed). */
@@ -259,7 +259,7 @@ Object.assign(FX, {
   },
   // BT13-028 / 029 / 030
   'I.S. อีโอฟิล': { keep: 3.5, battle: vsSleeper(1, 0), leaveGuard: savePilot, refuseMod: onePilot },
-  'I.S. บาโซฟิล': { keep: 3, battle: vsSleeper(-1, 0), leaveGuard: savePilot, refuseMod: onePilot }, // printed: its own POWER -1
+  'I.S. บาโซฟิล': { keep: 3, battle: vsSleeper(0, -1), leaveGuard: savePilot, refuseMod: onePilot }, // user ruling 2026-12-24: the -1 is for the Avatar it fights (the card prints "this Avatar")
   'I.S. นิวโทรฟิล': { keep: 4, battle: vsSleeper(1, -1), staticPower: (g, c) => (pilotOf(c) ? 1 : 0), refuseMod: onePilot },
   // BT13-033 (the 'sewage:' mark is set by the "สิ่งปฏิกูล" cards that summon)
   'มูลไนท์ ฮีโร่สิ่งปฏิกูล': {

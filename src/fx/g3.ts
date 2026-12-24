@@ -479,7 +479,9 @@ const G3: Record<string, Fx> = {
       want: (g, p, c, ev) => { const f = fighters(p, ev)!; return swapChoice(g, f[0], f[1]) !== null; },
       resolve: (g, p, c, ev) => {
         const f = fighters(p, ev); if (!f) return;
-        const x = swapChoice(g, f[0], f[1]); if (!x) return;
+        let x = swapChoice(g, f[0], f[1]);
+      if (decide(g, p, () => humanDeciding(g))) x = decide(g, p, () => pickN([f[0], f[1]], 1, (y) => (y === x ? 1 : 0), { title: 'กลับหลังหัน: which fighter swaps Cost and POWER · เลือก Avatar ที่กำลังต่อสู้' })[0]) || null; // opus56
+      if (!x) return;
         swapCostPower(g, x, 'battle'); // v14 ruling: Cost and POWER swap until the end of that fight (shown in the detail box)
       },
     },

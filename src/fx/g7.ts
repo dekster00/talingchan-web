@@ -17,7 +17,7 @@ import {
 // v14 (cards-D): hooks from engine/v14-hooks.md and view helpers from engine/v14-view.md
 import { turnLog, currentFight, RULES, addRule, RULE_GAME, flipLifeCard, askChoose, askPick, fieldZone, nameHas, kwSources, contOff } from '../engine.ts';
 import { setName, setCost, setSymbols, symbolsOf, grantGet, originZone } from '../view.ts';
-import { addPower as addPowerE } from '../engine.ts'; // other-team audit
+import { addPower as addPowerE, humanSeat as humanSeatE } from '../engine.ts'; // other-team audit
 
 // ---------- helpers ----------
 const isA = (c: Card) => c.def.type === 'Avatar' || c.def.type === 'Token';
@@ -959,7 +959,7 @@ const NEW: Record<string, Fx> = {
     // (timed rule 'morphine' on its uid, while it stays on the field). The bot only revives its own (Cost 4+).
     fieldActs: (g, p, c) => [act('มอร์ฟีน: flip own LIFE, revive an Avatar', (g2) => inMain(g2, p) && onField(g2, c) && once(g2, p, 'morphine')
       && P(g2, p).life.some((l) => !l.faceUp) && morphCands(g2, p).length > 0
-      && (humanDeciding(g2) || (flippedLife(P(g2, p)) <= 2 && morphCands(g2, p).some((x) => x.owner === p && x.def.cost >= 4))),
+      && (humanSeatE(g2, p) || (flippedLife(P(g2, p)) <= 2 && morphCands(g2, p).some((x) => x.owner === p && x.def.cost >= 4))),
     (g2) => {
       use(g2, p, 'morphine'); flipLifeCard(g2, p);
       if (g2.winner !== null) return;

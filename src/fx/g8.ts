@@ -21,6 +21,7 @@ import { inLink as inLinkG8 } from '../engine.ts'; // linkbot
 import { humanSeat } from '../engine.ts'; // bugfix4
 import { setSymbols, setName, swapCostPower } from '../view.ts';
 import * as fs from 'node:fs';
+import { declareType } from './g5.ts'; // opus56
 
 // ---------- helpers ----------
 const isA = (c: Card) => c.def.type === 'Avatar' || c.def.type === 'Token';
@@ -152,7 +153,9 @@ const LINK4 = ['เพมมุ ยอดมนุษย์', 'สไปรท�
 function declareHit(g: Game, p: PID): boolean | null {
   const top = P(g, opp(p)).deck[0];
   if (!top) return null;
-  return top.def.type === 'Avatar';
+  const said = humanDeciding(g) ? declareType(g, p) : 'Avatar'; // opus56: a person declares the type
+  log(g, `declares ${said}, the top card is ${top.def.name} (${top.def.type})`);
+  return top.def.type === said;
 }
 function topToHell(g: Game, q: PID) { const pl = P(g, q); const t = pl.deck.shift(); if (t) pl.hell.push(t); }
 
@@ -487,7 +490,7 @@ Object.assign(FX, {
     canBeAttacked: (g, self, con) => con === self && !P(g, self.ctrl).avatars.some(wizard),
     noTarget: (g, self, t, by) => t === self && by.ctrl !== self.ctrl && P(g, self.ctrl).avatars.some(wizard),
     fieldActs: (g, p, c) => [act('หอสมุด: this turn, one more คาถา', (g2) => inMain(g2, p) && P(g2, p).mz.includes(c) && once(g2, p, 'library')
-      && (humanDeciding(g2) || libraryPick(g2, p) !== null),
+      && (humanSeat(g2, p) || libraryPick(g2, p) !== null),
       (g2) => {
         use(g2, p, 'library');
         addRule(g2, { p, key: 'หอสมุด', until: g2.turn, n: 1 });
@@ -985,7 +988,11 @@ Object.assign(FX, {
       if (x) { detach(g, x); pl.deck.push(x); shuffle(g, pl.deck); }
     },
   },
-  'มาดามทาบิ': { keep: 2.5 }, // its static protects Constructs from card abilities; nothing in the engine destroys Constructs
+  'มาดามทาบิ': { // opus56: our Constructs aren't destroyed by card abilities (attacks still destroy them)
+    keep: 2.5,
+    leaveGuard: (g, self, t, info) => (t.def.type === 'Construct' && t.ctrl === self.ctrl && info.how === 'destroy' && !info.battle && !info.cost && P(g, self.ctrl).avatars.includes(self)
+      ? { optional: false, label: 'Constructs are not destroyed by card abilities', run: () => true } : null),
+  },
   'นักฆ่าแม่เหล็ก มอนซี': {
     keep: 3.5,
     fieldActs: (g, p, c) => [act('มอนซี: discard an Avatar, -4', (g2) => inMain(g2, p) && P(g2, p).avatars.includes(c) && once(g2, p, 'monsi:' + c.uid)
@@ -1012,7 +1019,11 @@ Object.assign(FX, {
       && (o === 0 ? P(g, opp(p)).hand.length > 0 : P(g, opp(p)).avatars.length > 0),
     resolve: (g, p, c, o) => {
       const seen = new Set<string>();
-      for (const x of hellAvatars(g, p, (y) => named(y, 'สมาชม'))) { if (seen.size >= 4 || seen.has(x.def.name)) continue; seen.add(x.def.name); toExile(g, x); }
+      while (seen.size < 4) { // opus56: the player picks which 4
+        const x = worst(hellAvatars(g, p, (y) => named(y, 'สมาชม') && !seen.has(y.def.name)), (y) => keepValue(g, y), { title: `แยกกันไปแตก: เนรเทศ "สมาชม" (${seen.size + 1}/4)` });
+        if (!x) break;
+        seen.add(x.def.name); toExile(g, x);
+      }
       if (seen.size < 4) return;
       if (o === 0) for (const x of [...P(g, opp(p)).hand]) discard(g, opp(p), x);
       else for (const a of [...P(g, opp(p)).avatars]) destroy(g, a, p, true);
