@@ -3,6 +3,7 @@
 // text spellings of v14/name-aliases.json: "อิมไลน์" = ฮิมไลน์ (BT12-014), "ทุ่ย" = กุ่ย, "บาย" = นาย.
 // Short names (กุ่ย / ฮอล / นาย) match as a whole word only (so นายนิรยบาล, ทนาย, คุณนาย don't count).
 // v14 answers: the BT12 dragon icon is the symbol มังกร (cards.json symbol + "{symbol มังกร}" texts); checks use DRAGON.
+import { odState } from './g6.ts'; // BT13-026
 import { rollDie } from '../engine.ts';
 import type { Card, Game, PID, Def } from '../types.ts';
 import type { Fx, HandAct } from '../cards.ts';
@@ -592,12 +593,12 @@ Object.assign(FX, {
   // ===== BT12 green =====
   'Overdose แอมเฟสต้า': {
     keep: 4,
-    aura: (g, s, t) => (t !== s && P(g, s.ctrl).avatars.includes(s) && P(g, s.ctrl).avatars.includes(t) && named(t, 'Overdose') && flippedLife(P(g, s.ctrl)) >= 3 ? 1 : 0),
+    aura: (g, s, t) => (t !== s && P(g, s.ctrl).avatars.includes(s) && P(g, s.ctrl).avatars.includes(t) && named(t, 'Overdose') && odState(g, s) ? 1 : 0),
     // v14d onRestChange: a differently named "Overdose" of ours became asleep -> wake it (once per turn)
     onRestChange: (g: Game, self: Card, a: Card, asleep: boolean) => { if (asleep) amfWake(g, self, a); },
     // "#Avatar ทุกใบในสนามฝ่ายเราจะไม่สามารถใช้ความสามารถได้ยกเว้น Avatar "Overdose"" (same rule as BT08-031..033)
     textOff: (g: Game, self: Card, t: Card) => t.ctrl === self.ctrl && isAvatarDef(t.def) && (P(g, t.ctrl).avatars.includes(t) || P(g, t.ctrl).mz.includes(t)) && !named(t, 'Overdose'),
-    getActive: (g: Game, self: Card) => flippedLife(P(g, self.ctrl)) >= 3 && 'Overdose: "Overdose" ใบอื่น POWER +1',
+    getActive: (g: Game, self: Card) => odState(g, self) && 'Overdose: "Overdose" ใบอื่น POWER +1',
   },
   'แบงค์ บาร์ด': {
     keep: 3.5,

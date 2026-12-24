@@ -1,5 +1,6 @@
 // Card effects for BT10, BT11 (cards not coded in cards.ts / cards2.ts).
 // Approximations are marked "approx:". Helpers are local copies (cards2.ts does not export its helpers).
+import { destroyLand } from '../engine.ts'; // BT13
 import type { Card, Game, PID, MagicKind } from '../types.ts';
 import type { Fx, HandAct } from '../cards.ts';
 import { FX, value, best, worst, pickN, worstN, mayDo, chooseMode, oppChoice, sacrifice, search, inMain, removeOpp } from '../cards.ts';
@@ -138,7 +139,7 @@ const story = (c: Card) => named(c, 'เรื่องราว');
 const kata = (c: Card) => c.def.type === 'Magic' && c.def.name.includes('คาถา');
 const wizard = (c: Card) => isA(c) && named(c, 'จอมเวทย์');
 // Avatars whose text box mentions "ค่ายบางระจัน" (from data/cards.json)
-const BANG = ['จัน หนวดเขี้ยว', 'อิน สไนเปอร์', 'ทองเหม็น ขวานคลั่ง', 'เมือง ช่างใหญ่', 'พันเรือง ผู้พิทักษ์ไร้พ่าย', 'พ่อแท่น ผู้นำอาวุโส',
+const BANG = ['นายสิน ทะลวงวงล้อม', 'นายทองดี ดาบหัก', 'นายขนมต้ม ยอดนักชก', 'อีแตง มีดบิน', 'จัน หนวดเขี้ยว', 'อิน สไนเปอร์', 'ทองเหม็น ขวานคลั่ง', 'เมือง ช่างใหญ่', 'พันเรือง ผู้พิทักษ์ไร้พ่าย', 'พ่อแท่น ผู้นำอาวุโส',
   'อาจารย์ธรรมโชติ', 'บุญช่วย ควายรักชาติ', 'ไอ้ชิด อโยธยา Express', 'เณรคู ศิษย์เอกพระอาจารย์', 'น้าเอี๊ยด นักบรรเลง'];
 // Avatars with "พอดี จุติ" (from data/cards.json)
 const PODEE = ['แอชวิคกับอโศกาบาร์พิศวง', 'ฤๅษีพระเจ้าตา', 'พี่วัฒน์ BGN', 'เนียจัง ไอดอลอินฟลูเอนเซอร์', 'กุ่ย หน้าตาดี', 'ฮอล หน้าตาดี',
@@ -1225,7 +1226,7 @@ Object.assign(FX, {
     canCast: (g) => g.p[0].avatars.length + g.p[1].avatars.length >= 10,
     resolve: (g) => {
       for (const q of g.p) { for (const a of [...q.avatars]) toHell(g, a); for (const x of [...q.mz]) toHell(g, x); }
-      if (g.land) { const l = g.land; g.land = null; P(g, l.owner).hell.push(l); }
+      destroyLand(g);
     },
   },
   'อินสตอล บึ้มทั้งไดรฟ์': {

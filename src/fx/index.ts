@@ -10,3 +10,4 @@ import './g8.ts';
 import './g9.ts';
 import './g10.ts';
 import './g11.ts';
+import './g12.ts';

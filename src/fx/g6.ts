@@ -2,6 +2,7 @@
 // Approximations are marked "approx:". Overdose locks, แผนการ : ตอกฝาโลง and โรงเรียนเวทย์มนต์'s
 // "คาถา" trigger need to see other cards' abilities, so this file wraps those hooks on every FX entry
 // (see the end of the file). The wrappers do nothing unless one of those cards is in the game.
+import { destroyLand, landProtected, isLand } from '../engine.ts'; // BT13
 import { SHARED as SHARED_G6 } from '../cards.ts'; // 2026-11-27
 import { rollDie } from '../engine.ts';
 import fs from 'node:fs';
@@ -34,7 +35,7 @@ try {
 } catch { /* text checks fall back to the list below */ }
 const text = (c: Card) => META.get(c.def.name)?.e ?? '';
 const exOf = (c: Card) => META.get(c.def.name)?.ex ?? '';
-const BANG_FALLBACK = ['จัน หนวดเขี้ยว', 'อิน สไนเปอร์', 'ทองเหม็น ขวานคลั่ง', 'เมือง ช่างใหญ่', 'พันเรือง ผู้พิทักษ์ไร้พ่าย', 'พ่อแท่น ผู้นำอาวุโส',
+const BANG_FALLBACK = ['นายสิน ทะลวงวงล้อม', 'นายทองดี ดาบหัก', 'นายขนมต้ม ยอดนักชก', 'อีแตง มีดบิน', 'จัน หนวดเขี้ยว', 'อิน สไนเปอร์', 'ทองเหม็น ขวานคลั่ง', 'เมือง ช่างใหญ่', 'พันเรือง ผู้พิทักษ์ไร้พ่าย', 'พ่อแท่น ผู้นำอาวุโส',
   'อาจารย์ธรรมโชติ', 'บุญช่วย ควายรักชาติ', 'ผู้นำของเหล่าวีรชน', 'วิญญาณวีรชน', 'ปืนใหญ่ไทยประดิษฐ์', 'ยันต์ผ้าประเจียด', 'ดาบใบข้าว X',
   'กำแพงด่านสุดท้าย', 'ไอ้ชิด อโยธยา Express', 'เณรคู ศิษย์เอกพระอาจารย์', 'น้าเอี๊ยด นักบรรเลง', 'ดวงจันทร์วันเพ็ญ'];
 const bangText = (c: Card) => (META.size ? text(c).includes('ค่ายบางระจัน') : BANG_FALLBACK.includes(c.def.name));
@@ -155,7 +156,7 @@ function destroyAnyCard(g: Game, p: PID) {
   if (!x) return false;
   if (avs.includes(x)) { destroy(g, x, p); return true; }
   if (cons.includes(x)) { mzToHell(g, x); log(g, `destroy ${x.def.name}`); return true; }
-  if (g.land === x) { g.land = null; P(g, o).hell.push(x); log(g, `destroy ${x.def.name}`); return true; }
+  if (g.land === x) { if (!destroyLand(g)) return false; log(g, `destroy ${x.def.name}`); return true; }
   detach(g, x); P(g, x.owner).hell.push(x); log(g, `destroy ${x.def.name}`); return true;
 }
 // other-team audit Q19: พระอิศวร เทพผู้ทำลาย destroys any card on the field (Avatars, cards in either Magic Zone, Lands,
@@ -174,11 +175,14 @@ export function shivaDestroy(g: Game, p: PID, optional: boolean, title = 'พร
   const x = pickN(pool, 1, score, { optional, title })[0];
   if (!x) return false;
   if (isA(x) && (P(g, x.ctrl).avatars.includes(x) || P(g, x.ctrl).mz.includes(x))) { destroy(g, x, p); return true; }
-  if (g.land === x) { g.land = null; P(g, x.owner).hell.push(x); log(g, `destroy ${x.def.name}`); return true; }
+  if (isLand(x) && landProtected(g, x)) { log(g, `${x.def.name} can't be destroyed by card abilities`); return false; }
+  if (g.land === x) { destroyLand(g); log(g, `destroy ${x.def.name}`); return true; }
   if (g.p.some((q) => q.mz.includes(x))) { mzToHell(g, x); log(g, `destroy ${x.def.name}`); return true; }
   detach(g, x); P(g, x.owner).hell.push(x); log(g, `destroy ${x.def.name}`); return true;
 }
-const overdose = (g: Game, c: Card) => flippedLife(P(g, c.ctrl)) >= 3 && !silenced(g, c);
+// BT13-026: an "Overdose" Avatar wearing N สุดยอดนักบิน I.S. counts as in Overdose state
+export const odState = (g: Game, c: Card) => flippedLife(P(g, c.ctrl)) >= 3 || c.mods.some((m) => m.def.name === 'N สุดยอดนักบิน I.S.');
+const overdose = (g: Game, c: Card) => odState(g, c) && !silenced(g, c);
 const MY_OD = ['พูรินอล Overdose', 'ชาโค่ล Overdose', 'เซตาม่อน Overdose'];
 const hasJutsuOrDC = (c: Card) => { const f = fx(c); return !!(f && (f.jutsu || f.deathCry)) || /จุติ|คำสั่งเสีย/.test(text(c)); };
 const hasMillPeek = (c: Card) => /ธรณีสูบ|สอดแนม/.test(text(c));

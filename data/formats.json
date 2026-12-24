@@ -1,0 +1,4 @@
+{
+  "note": "Deck formats by Soi (the number at the bottom right of each card). normal = everything except SOI 1 MODE (user 2026-12-24: play is Soi 2-3-4, Soi 1 cards only in their own mode). blockedSoi: Soi numbers that can't be played. reprints true: a card is allowed when any print of the same card name has an allowed Soi; false: only the exact print counts. After a change here or in cards.json run: node --experimental-strip-types engine/tools/build_soi_data.ts (the game client reads godot/data/soi.json).",
+  "normal": { "name": "SOI 2-3-4", "blockedSoi": [1], "reprints": true }
+}

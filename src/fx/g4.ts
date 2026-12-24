@@ -1,5 +1,6 @@
 // Card effects for BT06, KD00, KD01, KD04, PRE0, PRMO, ODY1 (cards not coded in cards.ts / cards2.ts).
 // Approximations are marked "approx:". A power change with no duration printed lasts while the card stays on the field.
+import { destroyLand } from '../engine.ts'; // BT13
 import { killInFight as killInFightG4, silenced as silencedG4 } from '../engine.ts'; // 2026-11-29 THE END
 import { SHARED as SHARED_G4 } from '../cards.ts';
 SHARED_G4.afterFight.push((g, att, target) => { if (att.f.theEnd === g.turn && target && !silencedG4(g, att)) theEndAll(g, att, target); });
@@ -641,7 +642,7 @@ Object.assign(FX, {
       for (const a of picked) toHell(g, a);
       for (const a of [...op.avatars]) removeOpp(g, p, a, 'hell', true);
       for (const x of [...op.mz]) sendHell(g, x);
-      if (g.land && g.land.owner === o) { op.hell.push(g.land); g.land = null; }
+      if (g.land && g.land.owner === o) destroyLand(g);
       for (const x of [...op.hand]) discard(g, o, x);
       const names = new Set<string>();
       for (let i = 0; i < 3; i++) {
@@ -980,7 +981,7 @@ Object.assign(FX, {
     jutsu: (g: Game, c: Card) => {
       const p = c.ctrl, pl = P(g, p);
       const l = best(pl.deck.filter((x) => x.def.type === 'Magic' && x.def.subtype === 'Land'), (x) => keepValue(g, x));
-      if (g.land && (g.land.owner !== p || l)) { P(g, g.land.owner).hell.push(g.land); g.land = null; }
+      if (g.land && (g.land.owner !== p || l)) destroyLand(g);
       if (l) { placeLand(g, p, l); log(g, `land ${l.def.name} from Deck`); }
       shuffle(g, pl.deck);
     },
@@ -1193,7 +1194,7 @@ costFirst('แผนลับของเหล่าพลเอก', (g, p) =>
   const pl = P(g, p), o = opp(p), op = P(g, o);
   for (const a of [...op.avatars]) removeOpp(g, p, a, 'hell', true);
   for (const x of [...op.mz]) sendHell(g, x);
-  if (g.land && g.land.owner === o) { op.hell.push(g.land); g.land = null; }
+  if (g.land && g.land.owner === o) destroyLand(g);
   for (const x of [...op.hand]) discard(g, o, x);
   const names = new Set<string>();
   for (let i = 0; i < 3; i++) {

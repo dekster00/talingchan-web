@@ -18,7 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Worker, MessageChannel } from 'node:worker_threads';
-import { CARDS, loadDefs, loadDeck, validateDeck, banlistErrors } from '../src/sim.ts';
+import { CARDS, loadDefs, loadDeck, validateDeck, banlistErrors, soiErrors } from '../src/sim.ts';
 import { Store, levelOf, usingSupabase, type Account, type DeckMap } from './accounts.ts';
 import * as Eco from './economy.ts';
 import * as Backup from './backup.ts';
@@ -58,7 +58,8 @@ function metaDecks() {
   }).filter((d) => d.cards === 50);
 }
 // A deck from a client: a meta deck file name, or an inline deck {name, main, life, side, art?}. Returns a clean copy.
-function cleanDeck(d: any): { deck?: any; error?: string; warnings?: string[] } {
+// soi1 true = Soi 1 cards are allowed (SOI 1 rooms, sharing, rewards); else the normal Soi 2-3-4 format (user 2026-12-24).
+function cleanDeck(d: any, soi1 = false): { deck?: any; error?: string; warnings?: string[] } {
   if (typeof d === 'string') {
     if (!metaDecks().some((m) => m.file === d)) return { error: 'Unknown deck file.' };
     const o = JSON.parse(fs.readFileSync(path.join(DECKS, d), 'utf8'));
@@ -74,10 +75,13 @@ function cleanDeck(d: any): { deck?: any; error?: string; warnings?: string[] } 
     return { error: /^unknown card /.test(m) ? `${m} (this server's card list is older than your game, ask the host to update it · เซิร์ฟเวอร์ยังไม่มีการ์ดใบนี้)` : m };
   }
   // 2026-10-25 (user): PvP follows the official ban list; a deck that breaks it can't be used
-  const ban = banlistErrors([...deck.main, ...deck.side].flatMap((c: any) => Array(c.qty).fill(DEFS.get(c.print)).filter(Boolean)));
+  const defsOf = (xs: any[]) => xs.flatMap((c: any) => Array(c.qty).fill(DEFS.get(c.print)).filter(Boolean));
+  const ban = banlistErrors(defsOf([...deck.main, ...deck.side]));
   if (ban.length) return { error: 'Ban list: ' + ban.join(' ') };
+  const soi = soi1 ? [] : soiErrors(defsOf([...deck.main, ...deck.side, ...deck.life]));
+  if (soi.length) return { error: soi.join(' ') + ' · การ์ดซอย 1 ใช้ได้เฉพาะโหมดซอย 1' };
   // no LIFE deck = the default LIFE deck is used, so that note is left out
-  return { deck, warnings: validateDeck(deck, DEFS).filter((w) => !/^LIFE deck has 0 cards/.test(w)) };
+  return { deck, warnings: validateDeck(deck, DEFS, soi1 ? 'all' : 'normal').filter((w) => !/^LIFE deck has 0 cards/.test(w)) };
 }
 const deckPrints = (d: any) => [...(d.main || []), ...(d.life || [])].map((c: any) => c.print);
 
@@ -180,6 +184,7 @@ type Seat = { user: string; deck: any | null; deckName: string; ready: boolean; 
 type Room = {
   code: string; name: string; host: string; password: string; priv: boolean; bo3: boolean;
   seats: (Seat | null)[]; chat: Msg[]; score: [number, number]; duel: Duel | null; last: any; created: number; games: number;
+  soi1?: boolean; // SOI 1 MODE room: Soi 1 cards allowed
   ranked?: boolean; // made by the Ranked queue: one duel, owned cards only, rank points
   invited?: Set<string>; // user ids a friend invited: they skip the password
 };
@@ -191,7 +196,7 @@ function newCode(): string {
 const seatOf = (r: Room, u: User) => r.seats.findIndex((s) => s && s.user === u.id);
 function roomBrief(r: Room) {
   return {
-    code: r.priv ? '' : r.code, name: r.name, host: BY_ID.get(r.host)?.name || '', hostAvatar: BY_ID.get(r.host)?.avatar || '', hostLv: levelFor(BY_ID.get(r.host)), locked: !!r.password, bo3: r.bo3,
+    code: r.priv ? '' : r.code, name: r.name, host: BY_ID.get(r.host)?.name || '', hostAvatar: BY_ID.get(r.host)?.avatar || '', hostLv: levelFor(BY_ID.get(r.host)), locked: !!r.password, bo3: r.bo3, soi1: !!r.soi1,
     players: r.seats.filter(Boolean).map((s) => BY_ID.get(s!.user)?.name || '?'), status: r.duel && !r.duel.ended ? 'playing' : 'waiting',
     full: r.seats.every(Boolean),
   };
@@ -200,7 +205,7 @@ function roomDetail(r: Room, me: User) {
   const mine = seatOf(r, me);
   const d = r.duel;
   return {
-    code: r.code, name: r.name, host: r.host, hostName: BY_ID.get(r.host)?.name || '', locked: !!r.password, priv: r.priv, bo3: r.bo3,
+    code: r.code, name: r.name, host: r.host, hostName: BY_ID.get(r.host)?.name || '', locked: !!r.password, priv: r.priv, bo3: r.bo3, soi1: !!r.soi1,
     seats: r.seats.map((s) => s && { id: s.user, name: BY_ID.get(s.user)?.name || '?', avatar: BY_ID.get(s.user)?.avatar || s.char, lv: levelFor(BY_ID.get(s.user)), showcase: (acctOf(BY_ID.get(s.user))?.showcase || []).slice(0, 3), profile: profileCard(BY_ID.get(s.user)), ready: s.ready, undo: !!s.undo, hasDeck: !!s.deck, deckName: s.deckName, char: s.char, warnings: s.user === me.id ? s.warnings : undefined }),
     score: mine === 1 ? [r.score[1], r.score[0]] : r.score, games: r.games, takeBack: !r.ranked && r.seats.every((x) => x?.undo),
     chat: r.chat.slice(-50), last: r.last ? { ...r.last, rewards: undefined, myRewards: r.last.rewards?.[mine] || null, youWon: r.last.winnerId === me.id } : null, ranked: !!r.ranked,
@@ -906,7 +911,7 @@ http.createServer(async (req, res) => {
       if (p === '/me/bot/start' && req.method === 'POST') {
         const level = ['easy', 'normal', 'hard'].includes(String(b.level)) ? String(b.level) : 'normal';
         if (pr.bot.games >= Eco.BOT.maxGames) return send(res, 200, { ticket: '', note: 'Daily bot rewards are used up. · รางวัลบอทวันนี้หมดแล้ว' });
-        const c = b.deck ? cleanDeck(b.deck) : { deck: null };
+        const c = b.deck ? cleanDeck(b.deck, true) : { deck: null };
         const t = crypto.randomBytes(12).toString('hex');
         BOT_TICKETS.set(t, { acct: a.id, level, at: Date.now(), coinsOk: !!c.deck && Eco.missingCards(pr, CAT, c.deck).length === 0, color: c.deck ? deckColor(c.deck) : '' });
         return send(res, 200, { ticket: t, coinsOk: BOT_TICKETS.get(t)!.coinsOk, xpLeft: Math.max(0, Eco.BOT.capXp - pr.bot.xp), coinsLeft: Math.max(0, Eco.BOT.capCoins - pr.bot.coins) });
@@ -942,7 +947,7 @@ http.createServer(async (req, res) => {
         const last = BOT_LAST.get(a.id) || 0, lvBefore = levelOf(a.xp).level;
         if (Date.now() - last < Eco.BOT.minSecs * 1000 || (Number(b.turns) > 0 && Number(b.turns) < 3) || pr.bot.games >= Eco.BOT.maxGames) return send(res, 200, { xpGain: 0, coins: 0, ...levelOf(a.xp), leveledUp: false, note: 'No rewards for this game. · ไม่ได้รางวัลเกมนี้' });
         BOT_LAST.set(a.id, Date.now());
-        const c = b.deck ? cleanDeck(b.deck) : { deck: null as any };
+        const c = b.deck ? cleanDeck(b.deck, true) : { deck: null as any };
         // a Bo3 match sends its games together: {games:[true,false,true]} (up to 3), each paid like one game
         const games: boolean[] = Array.isArray(b.games) && b.games.length ? b.games.slice(0, 3).map((g: any) => !!g) : [!!(b.win ?? b.won)];
         const color = c.deck ? deckColor(c.deck) : '', coinsOk = !!c.deck && Eco.missingCards(pr, CAT, c.deck).length === 0;
@@ -987,7 +992,7 @@ http.createServer(async (req, res) => {
       // ---- public deck sharing (user 2026-12-15)
       if (p === '/me/decks/share' && req.method === 'POST') {
         if (limited('share:' + a.id, 20)) return send(res, 429, { error: 'Wait a minute.' });
-        const c = cleanDeck(b.deck);
+        const c = cleanDeck(b.deck, true);
         if (c.error) return send(res, 400, { error: c.error });
         const nm = cleanLine(b.name || c.deck.name || '', 40) || 'Deck';
         if (filterText(nm) !== nm) return send(res, 400, { error: 'Pick another deck name. · กรุณาเปลี่ยนชื่อเด็ค' });
@@ -1004,7 +1009,7 @@ http.createServer(async (req, res) => {
         if (code.length > 4096) return send(res, 400, { error: 'This deck code is too long. · โค้ดเด็คยาวเกินไป' });
         const dd = decodeDeck(code);
         if (!dd) return send(res, 400, { error: 'This deck code is not valid. · โค้ดเด็คไม่ถูกต้อง' });
-        const c = cleanDeck(dd);
+        const c = cleanDeck(dd, true);
         if (c.error) return send(res, 400, { error: c.error });
         const nm = cleanLine(b.name || dd.name || '', 40) || 'Deck';
         if (filterText(nm) !== nm) return send(res, 400, { error: 'Pick another deck name. · กรุณาเปลี่ยนชื่อเด็ค' });
@@ -1147,7 +1152,7 @@ http.createServer(async (req, res) => {
       if (u.room) leaveRoom(u);
       const nm = filterText(cleanLine(b.name, 30)) || `${u.name}'s room`;
       const r: Room = {
-        code: newCode(), name: nm, host: u.id, password: cleanLine(b.password, 20), priv: !!b.private, bo3: !!b.bo3,
+        code: newCode(), name: nm, host: u.id, password: cleanLine(b.password, 20), priv: !!b.private, bo3: !!b.bo3, soi1: !!b.soi1,
         seats: [{ user: u.id, deck: null, deckName: '', ready: false, char: '', warnings: [] }, null], chat: [], score: [0, 0], duel: null, last: null, created: Date.now(), games: 0,
       };
       ROOMS.set(r.code, r); u.room = r.code;
@@ -1180,7 +1185,7 @@ http.createServer(async (req, res) => {
       if (room.duel && !room.duel.ended) return send(res, 409, { error: 'The duel is running.' });
       if (room.ranked) return send(res, 409, { error: 'Ranked: queue again for the next match. · เข้าคิวใหม่' });
       const b = await readBody(req);
-      const c = cleanDeck(b.deck);
+      const c = cleanDeck(b.deck, !!room.soi1);
       if (c.error) return send(res, 400, { error: c.error });
       const s = room.seats[mySeat]!;
       s.deck = c.deck; s.deckName = c.deck.name; s.warnings = c.warnings || []; s.ready = false; s.char = charFor(u, cleanAvatar(b.char) || u.avatar || '');

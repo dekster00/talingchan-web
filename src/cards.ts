@@ -12,6 +12,7 @@ import {
 import { addPower } from './engine.ts'; // v14 answers
 import { rand, effectTargetable, textCost, turnLog, isAvatarDef } from './engine.ts'; // other-team audit
 import { humanPilePick } from './engine.ts'; // bugs7 item 2
+import { destroyLand } from './engine.ts'; // BT13
 // linkbot: c is in คู่หู with its partner (Link command); by uid so the bot's battle-estimate copies work too
 function vanaraPair(g: Game, c: Card, partner: string): boolean {
   return P(g, c.ctrl).avatars.some((a) => a.uid !== c.uid && a.def.name === partner && a.f.linkWith === c.uid && c.f && c.f.linkWith === a.uid);
@@ -207,6 +208,13 @@ export interface Fx {
   noAttackOn?(g: Game, self: Card, target: Card, attacker: Card): boolean;
   /** card in play: p's LIFE can't be turned face down */
   blockLifeDown?(g: Game, self: Card, p: PID): boolean;
+  // ---- BT13 ----
+  /** card in play: Land l can't be destroyed by card abilities (ไกอา) */
+  landSafe?(g: Game, self: Card, l: Card): boolean;
+  /** this Avatar just got + POWER, n separate times (counted once per change; continuous auras don't count) */
+  onPowerUp?(g: Game, self: Card, n: number): void;
+  /** card in play: Avatar t was just brought to POWER 0 by an effect of src */
+  onPowerZero?(g: Game, self: Card, t: Card, src: Card): void;
   react?: {
     on: Ev['kind'][];
     reactOnly?: boolean;
@@ -468,7 +476,7 @@ export const FX: Record<string, Fx> = {
         || P(g, opp(p)).mz.some((x) => x.def.type === 'Magic') // user 2026-11-23: not Constructs (they are not Magic)
       : !!g.land && g.land.owner === opp(p),
     resolve: (g, p, c, o) => {
-      if (o === 1) { if (g.land) { P(g, g.land.owner).hell.push(g.land); g.land = null; } return; }
+      if (o === 1) { destroyLand(g); return; }
       const mods = [...g.p[0].avatars, ...g.p[1].avatars].flatMap((a) => a.mods).filter((m) => m.owner === opp(p));
       // also persistent Magic in the opponent's Magic Zone (user 2026-11-23: never a Construct, it is not a Magic card)
       mods.push(...P(g, opp(p)).mz.filter((x) => x.def.type === 'Magic'));

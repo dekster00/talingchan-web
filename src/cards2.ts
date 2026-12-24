@@ -1,5 +1,6 @@
 // Card effects for the rest of the top-16 post-BT11 decks. Many complex cards are approximated:
 // each keeps its main effect; rare branches are simplified (see comments marked "approx").
+import { destroyLand } from './engine.ts'; // BT13
 import { rollDie } from './engine.ts';
 import type { Card, Game, PID } from './types.ts';
 import type { Ev } from './engine.ts';
@@ -736,7 +737,7 @@ const NEW: Record<string, Fx> = {
     keep: 4,
     jutsu: (g, c) => {
       const p = c.ctrl;
-      if (g.land && g.land.owner !== p) { P(g, g.land.owner).hell.push(g.land); g.land = null; }
+      if (g.land && g.land.owner !== p) destroyLand(g);
       const l = P(g, p).deck.find((x) => x.def.name === 'ดินแดนยุติธรรม');
       if (l) { placeLand(g, p, l); shuffle(g, P(g, p).deck); }
     },
@@ -1199,7 +1200,7 @@ const NEW: Record<string, Fx> = {
       const mods = [...P(g, opp(w.ctrl)).avatars, ...P(g, w.ctrl).avatars].flatMap((a) => a.mods).filter((x) => x.owner === opp(w.ctrl) && x.def.type === 'Magic');
       mods.push(...P(g, opp(w.ctrl)).mz.filter((x) => x.def.type === 'Magic'));
       const t = best(mods, (x) => keepValue(g, x));
-      if (t) { detach(g, t); P(g, t.owner).hell.push(t); } else if (g.land && g.land.owner === opp(w.ctrl)) { P(g, g.land.owner).hell.push(g.land); g.land = null; }
+      if (t) { detach(g, t); P(g, t.owner).hell.push(t); } else if (g.land && g.land.owner === opp(w.ctrl)) destroyLand(g);
     },
     hellActs: swordHell(),
   },

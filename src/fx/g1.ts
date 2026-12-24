@@ -104,7 +104,8 @@ const BT_LAND = 'บึงทมิฬ';
 const btLand = (x: Card) => x.def.type === 'Magic' && x.def.subtype === 'Land' && nameHas(x, BT_LAND); // other-team audit
 const landIs = (g: Game, name: string) => !!landOn(g, name);
 const BRJ_NAMES = ['จัน หนวดเขี้ยว', 'อิน สไนเปอร์', 'ทองเหม็น ขวานคลั่ง', 'เมือง ช่างใหญ่', 'พันเรือง ผู้พิทักษ์ไร้พ่าย',
-  'พ่อแท่น ผู้นำอาวุโส', 'อาจารย์ธรรมโชติ', 'บุญช่วย ควายรักชาติ', 'ไอ้ชิด อโยธยา Express', 'เณรคู ศิษย์เอกพระอาจารย์', 'น้าเอี๊ยด นักบรรเลง'];
+  'พ่อแท่น ผู้นำอาวุโส', 'อาจารย์ธรรมโชติ', 'บุญช่วย ควายรักชาติ', 'ไอ้ชิด อโยธยา Express', 'เณรคู ศิษย์เอกพระอาจารย์', 'น้าเอี๊ยด นักบรรเลง',
+  'นายสิน ทะลวงวงล้อม', 'นายทองดี ดาบหัก', 'นายขนมต้ม ยอดนักชก', 'อีแตง มีดบิน']; // BT13-006..009
 const isBRJ = (c: Card) => isA(c) && BRJ_NAMES.includes(c.def.name); // Avatars with "ค่ายบางระจัน" in their text box
 const CAMP = 'ค่ายบางระจัน';
 const isCampB17 = (x: Card) => x.def.name === CAMP || !!(x.def.aka && x.def.aka.includes(CAMP)); // bugfix17: ดวงจันทร์วันเพ็ญ counts as ค่ายบางระจัน

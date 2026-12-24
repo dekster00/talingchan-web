@@ -326,7 +326,7 @@ export const DEFAULT_LIFE: Def[] = BASIC_LIFE.map(([print, name]) => ({
   life: { k: 'draw', n: 1, when: 'main', atkOnly: true },
 }));
 
-export function fx(c: Card) { const own = FX[c.def.name] || FX[c.def.print]; return c.f && (c.f as any)['cp:name'] ? withCopy(c, own) : own; } // v14b: copied abilities
+export function fx(c: Card) { if (c.f && c.f.modOff) return undefined as any; /* BT13-009: a worn Modification that lost its abilities this turn */ const own = FX[c.def.name] || FX[c.def.print]; return c.f && (c.f as any)['cp:name'] ? withCopy(c, own) : own; } // v14b: copied abilities
 // Text deletion (เชาว์ปัญญาลิง etc.): the card loses its ability keywords (✓) and normal text for the turn.
 // คำสั่งเสีย, ลูกฮึด and ต่อเนื่อง text stay, unless the deletion is "full" (ตัดเน็ต, กระแสอัปมงคล: c.f.fullSil).
 // "#" lines are card stats (Def.aka / syms / colors) and are never removed.
@@ -400,6 +400,18 @@ export function placeLand(g: Game, p: PID, c: Card) {
   g.land = c;
   landCheck(g);
   enterPlay(g, c); // v14c: FX.onEnterPlay
+}
+/** BT13 (ไกอา BT13-022): Land l can't be destroyed by a card ability now (FX.landSafe of a card in play). */
+export function landProtected(g: Game, l: Card): boolean {
+  return hookSources(g, 'landSafe').some((s) => !!fx(s).landSafe!(g, s, l));
+}
+/** A card ability destroys the shared Land (it goes to its owner's Hell). false = no Land, or it is protected. */
+export function destroyLand(g: Game): boolean {
+  const l = g.land;
+  if (!l) return false;
+  if (landProtected(g, l)) { log(g, `${l.def.name} can't be destroyed by card abilities`); return false; }
+  g.land = null; P(g, l.owner).hell.push(l);
+  return true;
 }
 /** Extra Lands exist only while แบ่งแยกดินแดน is in play: when it is gone, they are destroyed. */
 export function landCheck(g: Game) {
@@ -715,6 +727,7 @@ export function draw(g: Game, p: PID, n: number) {
 }
 function removeFrom(arr: Card[], c: Card) { const i = arr.indexOf(c); if (i >= 0) { arr.splice(i, 1); return true; } return false; }
 export function detach(g: Game, c: Card) {
+  if (c.f && c.f.modOff) delete c.f.modOff; // BT13-009: only while it is worn
   for (const pl of g.p) {
     if (removeFrom(pl.hand, c) || removeFrom(pl.avatars, c) || removeFrom(pl.hell, c) || removeFrom(pl.deck, c) || removeFrom(pl.exile, c) || removeFrom(pl.mz, c)) return;
     for (const a of pl.avatars) if (removeFrom(a.mods, c)) { c.wearer = -1; return; }
@@ -730,6 +743,7 @@ function dropMods(g: Game, c: Card) {
     m.wearer = -1;
     const f = fx(m);
     if (f && f.onWearerLeave && decide(g, m.owner, () => f.onWearerLeave!(g, m, c))) continue; // re-attached elsewhere
+    delete m.f.modOff; // BT13-009
     P(g, m.owner).hell.push(m);
   }
 }
@@ -1373,6 +1387,7 @@ function wearCheck(g: Game) {
 export function stateCheck(g: Game) {
   let again = true, guard = 0;
   landCheck(g);
+  powerWatch(g); // BT13: FX.onPowerUp / onPowerZero
   while (again && guard++ < 10 && g.winner === null) {
     again = false;
     for (const pl of g.p) for (const a of [...pl.avatars]) {
@@ -1713,6 +1728,7 @@ export function forcedFight(g: Game, a: Card, b: Card): Card | null {
   return won;
 }
 function endBattleTemps(g: Game) {
+  powerWatch(g); // BT13: "until the end of the fight" gains count too, before they go
   for (const pl of g.p) for (const a of pl.avatars) {
     a.temp = a.temp.filter((t) => t.until !== 'battle');
     for (const k of Object.keys(a.f)) if (k.startsWith('kwb:')) delete a.f[k]; // keywords granted "until the end of that fight"
@@ -1786,6 +1802,7 @@ export function playTurn(g: Game) {
   for (const q of g.p) for (const c of q.returnAtEnd.splice(0)) {
     if (q.exile.includes(c) && canPlaceAvatar(q) && dimReturnOk(g, q.id, c)) { detach(g, c); resetOnLeave(c); q.avatars.push(c); turnLog(g).summons[q.id].push(c.def.name); } // other-team audit Q8
   }
+  for (const q of g.p) for (const a of q.avatars) for (const m of a.mods) delete m.f.modOff; // BT13-009: "จนจบเทิร์น"
   for (const q of g.p) for (const a of [...q.avatars, ...q.mz]) { a.temp = a.temp.filter((t) => typeof t.until === 'number' && t.until > g.turn); a.kick = false; } // v14c: numeric until = a turn number
   handLimit(g, p, endHand); // v14 features item 5: discard down to 7
   if (g.winner !== null) return;
@@ -1852,7 +1869,7 @@ function withHook(h: string): Set<string> {
 }
 /** Call after adding / changing FX entries at run time (unit tests). newGame() calls it. */
 export function refreshHooks() { HOOKS = null; LINKS.clear(); CP_CACHE.clear(); }
-const hookOn = (s: Set<string>, c: Card) => s.size > 0 && (s.has(c.def.name) || s.has(c.def.print) || (!!c.f && !!(c.f as any)['cp:name'] && s.has(copiedFrom(c) || ''))); // v14b: copies
+const hookOn = (s: Set<string>, c: Card) => s.size > 0 && !(c.f && c.f.modOff) && (s.has(c.def.name) || s.has(c.def.print) || (!!c.f && !!(c.f as any)['cp:name'] && s.has(copiedFrom(c) || ''))); // v14b: copies
 /** Cards in play (kwSources) whose FX defines hook h and whose text is on (contOff: continuous text). */
 function hookSources(g: Game, h: string, contCheck = true): Card[] {
   const names = withHook(h);
@@ -2955,4 +2972,30 @@ export function useMagicSlot(g: Game, p: PID, m: Card) {
  *  ตัดเน็ต full deletion; FX.textOff; loseText): everything abilitiesOff(g, c, 'ability') reports. Shared by every such check. */
 export function noAbilityNow(g: Game, c: Card): boolean {
   return c.token || ((c.def as any).vanilla ?? !fx(c)) || abilitiesOff(g, c, 'ability');
+}
+
+// =================== BT13 (2026-12-24) ===================
+/** Every POWER change made since the last check (Temp entries and permanent bonus), once each:
+ *  FX.onPowerUp(g, self, n): this Avatar got + POWER n separate times (continuous auras don't count);
+ *  FX.onPowerZero(g, self, t, src): (cards in play) Avatar t was just brought from above 0 to POWER 0 by an effect of src. */
+function powerWatch(g: Game) {
+  if (g.winner !== null) return;
+  for (const q of g.p) for (const a of [...q.avatars]) {
+    const b0 = a.f.bonusSeen || 0;
+    const news = a.temp.filter((t) => !t.seen && !t.buff); // a pending สามัคคี buff counts once it is used
+    if (!news.length && a.bonus === b0) continue;
+    for (const t of news) t.seen = 1;
+    if (a.bonus !== b0) a.f.bonusSeen = a.bonus;
+    const ups = news.filter((t) => t.power > 0).length + (a.bonus > b0 ? 1 : 0);
+    const f = fx(a);
+    if (ups && f && f.onPowerUp && !silenced(g, a)) f.onPowerUp(g, a, ups);
+    const cut = news.filter((t) => t.power < 0).pop();
+    if (!cut || cut.src === undefined || !withHook('onPowerZero').size || power(g, a) > 0) continue;
+    const all = a.temp;
+    a.temp = all.filter((t) => !news.includes(t));
+    const before = power(g, a);
+    a.temp = all;
+    const src = before > 0 ? findCard(g, cut.src) : null;
+    if (src) for (const s of hookSources(g, 'onPowerZero')) if (g.winner === null && fieldZone(g, a) && fieldZone(g, s)) decide(g, s.ctrl, () => withSource(s, () => fx(s).onPowerZero!(g, s, a, src)));
+  }
 }

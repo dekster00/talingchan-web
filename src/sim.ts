@@ -134,7 +134,8 @@ export function loadDeck(src: string | any, defs: Map<string, Def>) {
 
 // Deck-building rules (the editor and POST /api/validate): main exactly 50 = 49 regular + exactly 1 "Only #1" card,
 // LIFE exactly 5 Life cards, side 0..10, at most 4 copies of a card name (customLimit overrides, e.g. รัททาทุย 50).
-export function validateDeck(d: any, defs: Map<string, Def>): string[] {
+// fmt 'normal' (user 2026-12-24) also refuses Soi 1 cards; 'all' = SOI 1 MODE, every card is allowed.
+export function validateDeck(d: any, defs: Map<string, Def>, fmt: 'normal' | 'all' = 'normal'): string[] {
   const errs: string[] = [];
   if (!d || typeof d !== 'object') return ['The deck must be an object {name, main, life, side}.'];
   const part = (k: string) => {
@@ -181,6 +182,7 @@ export function validateDeck(d: any, defs: Map<string, Def>): string[] {
   }
   if (main.some((x) => x.name === 'พญายม With The Shotgun') && !main.some((x) => x.name === 'สุวาน')) errs.push('พญายม With The Shotgun: the deck must also hold 1 สุวาน.');
   for (const e of banlistErrors(all)) errs.push(e);
+  if (fmt !== 'all') for (const e of soiErrors([...all, ...life])) errs.push(e);
   return errs;
 }
 
@@ -220,6 +222,26 @@ export function banlistErrors(cards: Def[]): string[] {
     if (bad.length) errs.push(`${r.only}: ${r.text} Not allowed: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? '…' : ''}${tag}.`);
   }
   return errs;
+}
+
+// ---------- Soi formats (data/formats.json; user 2026-12-24: normal play = Soi 2-3-4, Soi 1 cards only in SOI 1 MODE) ----------
+export const FORMATS_FILE = path.resolve(ROOT, 'data/formats.json');
+let SOI: { name: string; blocked: Map<string, string> } | null = null; // blocked: print -> card name
+function soiFormat() {
+  if (SOI) return SOI;
+  const f = JSON.parse(fs.readFileSync(FORMATS_FILE, 'utf8')).normal;
+  const raw = JSON.parse(fs.readFileSync(CARDS, 'utf8'));
+  const bad = (c: any) => f.blockedSoi.includes(Number(c.soi));
+  const okNames = new Set<string>(f.reprints ? raw.filter((c: any) => !bad(c)).map((c: any) => c.name) : []);
+  SOI = { name: f.name, blocked: new Map(raw.filter((c: any) => bad(c) && !okNames.has(c.name)).map((c: any) => [c.code, c.name])) };
+  return SOI;
+}
+export const soiBlocked = (print: string) => soiFormat().blocked.has(RENAMED[print] || print);
+export const soiClientData = () => ({ name: soiFormat().name, blocked: Object.fromEntries(soiFormat().blocked) });
+export function soiErrors(cards: Def[]): string[] {
+  const bad = [...new Set(cards.filter((x) => soiBlocked(x.print)).map((x) => x.name))];
+  if (!bad.length) return [];
+  return [`Soi 1 cards can only be played in SOI 1 MODE (this format is ${soiFormat().name}): ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ` +${bad.length - 5} more` : ''}.`];
 }
 
 export function match(a: ReturnType<typeof loadDeck>, b: ReturnType<typeof loadDeck>, games: number, seed0 = 1, logFirst = false) {
