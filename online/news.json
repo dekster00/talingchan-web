@@ -2,6 +2,16 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-12-24",
+   "title": "BT13, Soi format, new decks · BT13 ฟอร์แมตซอย เด็คใหม่",
+   "lines": [
+    "BT13 is here: the first 25 new cards are playable, including พระอิศวร, ค่ายบางระจัน, I.S. robots and โอลิมปัส. · BT13 มาแล้ว: เล่นการ์ดใหม่ 25 ใบแรกได้เลย ทั้งพระอิศวร ค่ายบางระจัน หุ่น I.S. และโอลิมปัส",
+    "Normal play is now Soi 2, 3 and 4. Cards that exist only in Soi 1 can be played in the new SOI 1 MODE, in the BATTLE menu and in online rooms. Your saved decks are kept. · ต่อไปนี้การเล่นปกติใช้การ์ดซอย 2, 3 และ 4 การ์ดที่มีเฉพาะซอย 1 เล่นได้ใน SOI 1 MODE ในเมนู BATTLE และห้องออนไลน์ เด็คที่บันทึกไว้ยังอยู่ครบ",
+    "Every character now has two decks, built only from Soi 2, 3 and 4 cards. Pick DECK 1 or DECK 2 under the name on the character select screen, for you and for your rival. · ตัวละครทุกตัวมี 2 เด็คแล้ว ใช้เฉพาะการ์ดซอย 2, 3 และ 4 เลือก DECK 1 หรือ DECK 2 ได้ใต้ชื่อตัวละครในหน้าเลือกตัวละคร ทั้งของเราและคู่แข่ง",
+    "Whole-game check: about 35 card and rule fixes. Optional abilities now ask you first, you declare the Cost, Symbol or card type yourself, 6 abilities that never showed a button now do, and a taken card goes to its owner's Hell. · ตรวจทั้งเกม: แก้การ์ดและกติกาประมาณ 35 จุด ความสามารถที่เลือกใช้ได้จะถามก่อน ประกาศ Cost, Symbol หรือประเภทการ์ดได้เอง ความสามารถ 6 ใบที่ไม่เคยขึ้นปุ่มใช้ได้แล้ว และการ์ดที่ยึดมาจะลงนรกของเจ้าของ"
+   ]
+  },
+  {
    "date": "2026-12-16",
    "title": "New DECK SIMULATOR · โหมด DECK SIMULATOR",
    "lines": [

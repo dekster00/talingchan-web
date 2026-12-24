@@ -544,7 +544,7 @@ Object.assign(FX, {
       let k = 0, kn = -1; for (const [cost, n] of cnt) if (n > kn) { kn = n; k = cost; }
       if (!o.hand.length) return;
       const x = o.hand[Math.floor(rand(g) * o.hand.length)];
-      { const cs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; k = askChoose(g, 'ด่านลอย: choose a Cost (0-9) · เลือกค่า Cost', cs.map(String), Math.min(9, k)); } // opus56: the player chooses
+      { const cs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; k = askChoose(g, 'ด่านลอย: choose a Cost (0-9) · เลือกค่า Cost', cs.map((x) => `Cost ${x}`), Math.min(9, k)); } // opus56: the player chooses
     log(g, `ด่านลอย calls cost ${k}, reveals ${x.def.name}`);
       if (isA(x) && x.def.cost === k) discard(g, opp(p), x);
     },

@@ -327,7 +327,7 @@ function makeHuman(seat: PID): Brain { return {
           if (f && f.battleUse && c.def.type === 'Magic' && !pl.used[(countsAsReact(g, c) ? 'React' : c.def.subtype) as 'React'] && // bugfix19
               (!f.canCast || f.canCast(g, me, c, 0)) && bestPayment(g, me, costOf(g, me, c), [c], c))
             opts.push({ label: `Use ${c.def.name}`, uid: c.uid, kind: 'use', ak: 'cast', run: () => castMagic(g, me, c, 0) });
-          if (f && f.handActs) f.handActs(g, me, c).forEach((x, i) => { if (x.can(g)) opts.push({ label: cardLabel(c.def.print, c.def.name, 'hand:' + i, x.label), uid: c.uid, kind: 'use', ak: 'hand', run: () => x.run(g) }); });
+          if (f && f.handActs) f.handActs(g, me, c).forEach((x, i) => { if (x.can(g)) opts.push({ label: cardLabel(c.def.print, c.def.name, 'hand:' + i, x.label), uid: c.uid, kind: 'use', ak: 'hand', run: () => { doAct(g, me, { k: 'hand', uid: c.uid, opt: i, label: x.label } as any); } }); });
         }
         // v14c: Activate abilities of field cards usable in the Battle Phase (FX.battleField)
         for (const a of battleActs(g, me)) opts.push({ label: actLabel(a, findCard(g, a.uid)), uid: a.uid, kind: 'act', ak: a.k, run: () => { doAct(g, me, a); } });
@@ -408,7 +408,7 @@ function makeHuman(seat: PID): Brain { return {
       for (const c of pl.hand) {
         const f = fx(c);
         if (!f || !f.oppMainAct || !f.handActs) continue;
-        f.handActs(g, me, c).forEach((x, i) => { if (x.can(g)) opts.push({ label: cardLabel(c.def.print, c.def.name, 'hand:' + i, x.label), uid: c.uid, kind: 'use', ak: 'hand', run: () => x.run(g) }); });
+        f.handActs(g, me, c).forEach((x, i) => { if (x.can(g)) opts.push({ label: cardLabel(c.def.print, c.def.name, 'hand:' + i, x.label), uid: c.uid, kind: 'use', ak: 'hand', run: () => { doAct(g, me, { k: 'hand', uid: c.uid, opt: i, label: x.label } as any); } }); });
       }
     });
     if (!opts.length) return;
