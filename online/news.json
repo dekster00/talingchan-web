@@ -3,9 +3,10 @@
  "updates": [
   {
    "date": "2026-12-26",
-   "title": "Demon Lord bot fix · แก้บอทจอมมาร",
+   "title": "Smarter bots · บอทฉลาดขึ้น",
    "lines": [
-    "Bot fix: the Demon Lord (จอมมาร ไอม์ อางส์ กูล) bot now sets up on its first turn and waits to gather its army before summoning the boss. · แก้บอท: บอทเด็คจอมมาร (ไอม์ อางส์ กูล) จะเตรียมจอมมารตั้งแต่เทิร์นแรก และรอสะสมกองทัพปีศาจก่อนอัญเชิญจอมมาร"
+    "Bot fix: the Demon Lord (จอมมาร ไอม์ อางส์ กูล) bot now sets up on its first turn and waits to gather its army before summoning the boss. · แก้บอท: บอทเด็คจอมมาร (ไอม์ อางส์ กูล) จะเตรียมจอมมารตั้งแต่เทิร์นแรก และรอสะสมกองทัพปีศาจก่อนอัญเชิญจอมมาร",
+    "Smarter bots: Demon Lord decks now follow a real player's game plan, and every bot goes after the ง่อก๊ก ship. · บอทฉลาดขึ้น: เด็คจอมมารเล่นตามแผนของผู้เล่นจริง และบอททุกเด็คจะเน้นทำลายเรือรบของง่อก๊ก"
    ]
   },
   {

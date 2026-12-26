@@ -33,4 +33,21 @@ export const USER_PLANS: Plan[] = [
     payFirst: ['ความกล้าหาญ'],
     keepOne: ['จิวท่าย ขุนพลคนเหล็กแห่งง่อก๊ก'],
   },
+  // user 2026-12-27: Demon Lord (จอมมาร ไอม์ อางส์ กูล + ลิลิธ) guide. Turn 1: send จอมมาร to มิติมืด, play สัญญาเลือด
+  // (or กริมฟรีค) and pass; keep the hand until Hell has 4-5 different {นรก} names (ลิลิธ needs them). Always keep ลิลิธ +
+  // ประตูนรก (ประตูนรก revives ลิลิธ). GEM: ปฎิรูป and ฟรีซเซอร์ first, then อูเบล / กริมฟรีค. จอมมาร comes back at 5
+  // armies in มิติมืด (bot.ts) and sends the best card to Hell. สัญญาเลือด stops when the Deck is under 20 cards.
+  // ลิลิธ banishes จอมมาร and armies first and takes สัญญาเลือด / ประตูนรก / ปฎิรูป (cards2.ts).
+  {
+    id: 'demon_user', style: 'control',
+    keys: ['ลิลิธ ปีศาจสาวตนแรก', 'สัญญาเลือด', 'ประตูนรก', 'จอมมาร ไอม์ อางส์ กูล', 'กองทัพปีศาจ อูเบล'],
+    protect: ['ลิลิธ ปีศาจสาวตนแรก', 'กองทัพปีศาจ อูเบล'],
+    payFirst: ['นายนิรยบาล ปฎิรูป', 'กองทัพปีศาจ ฟรีซเซอร์'],
+    paySecond: ['กองทัพปีศาจ อูเบล', 'กองทัพปีศาจ กริมฟรีค'],
+    noPay: ['ลิลิธ ปีศาจสาวตนแรก', 'ประตูนรก'],
+    payLast: ['สัญญาเลือด'],
+    keepOne: ['ลิลิธ ปีศาจสาวตนแรก'],
+    slowUntilHellNames: 4, earlySummon: ['กองทัพปีศาจ กริมฟรีค'],
+    castMinDeck: { 'สัญญาเลือด': 20 },
+  },
 ];

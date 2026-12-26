@@ -13,6 +13,8 @@ export interface Plan {
   noSummon?: string[]; // never summoned: kept as GEM for payments
   keepOne?: string[]; // the last copy in hand stays in hand (a protection card)
   stayHome?: string[]; // does not attack (stands guard) until the opponent has 3+ LIFE up
+  slowUntilHellNames?: number; earlySummon?: string[]; // user 2026-12-27 (Demon): summon only earlySummon until Hell has N different {นรก} Avatar names
+  castMinDeck?: Record<string, number>; // a card is not cast when the Deck has fewer cards (สัญญาเลือด stops near the end)
 }
 export const PLANS: Plan[] = [
   {"id": "c01_2", "style": "mid", "keys": ["หนุมาน วานรวายุ", "นิลพัท วานรสีกาฬ", "ยายทองวานรจอมหักกระดูก", "มือปืนนคร ชานน"]},

@@ -234,6 +234,8 @@ export interface Fx {
 // ---------- helpers ----------
 export function value(g: Game, a: Card): number {
   // rough worth of an Avatar on the field
+  // user 2026-12-27: the ง่อก๊ก ship (เรือรบโบราณ / เรือรบโบราณฉวน) is the first removal target
+  if (a.def.type === 'Construct' && a.def.name.startsWith('เรือรบโบราณ')) return 12;
   return power(g, a) + (a.token ? 0 : 1.5 + a.def.cost * 0.4) + (FX[a.def.name] ? 1 : 0);
 }
 export const magicOk = (g: Game, p: PID, a: Card) => !magicImmune(g, a, p);

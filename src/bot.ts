@@ -4,7 +4,7 @@
 import type { Card, Game, PID } from './types.ts';
 import type { Brain, Ev } from './engine.ts';
 import {
-  P, opp, power, mainActs, doAct, cloneSim, legalTargets, canAttack, attack, fx, canUseReact,
+  P, opp, power, mainActs, doAct, symIs, cloneSim, legalTargets, canAttack, attack, fx, canUseReact,
   flippedLife, critical, castMagic, keepValue, findCard, toExile, hasKw, helpersFor, colorsEn, shieldOptions, useShield, reactCands, battleActs,
   linkActs, buffActs, applyBuff, isConstruct, rand, quiet, withDecider, costOf, isAvatarDef, setPayBias,
 } from './engine.ts';
@@ -137,6 +137,8 @@ function look(g: Game, me: PID): Game {
   return c;
 }
 
+const SHIP_W = 7;
+const isShip = (c: Card) => c.def.type === 'Construct' && c.def.name.startsWith('เรือรบโบราณ');
 export function evaluate(g: Game, me: PID): number {
   if (g.winner === me) return 1000;
   if (g.winner === opp(me)) return -1000;
@@ -148,6 +150,9 @@ export function evaluate(g: Game, me: PID): number {
   for (const a of my.avatars) s += value(g, a);
   for (const a of o.avatars) s -= value(g, a) + (T.threatW || 0) * threatOf(a);
   for (const c of my.hand) s += T.handW + keepValue(g, c) * 0.15;
+  // user 2026-12-27: pro players always clear the ง่อก๊ก ship (เรือรบโบราณ / เรือรบโบราณฉวน), and its owner guards it
+  for (const c of my.mz) if (isShip(c)) s += SHIP_W;
+  for (const c of o.mz) if (isShip(c)) s -= SHIP_W;
   if (T.landW && g.land) s += T.landW * (g.land.owner === me ? 1 : -1) * (KEY_LAND.has(g.land.def.name) ? 3 : 1);
   s -= 0.7 * o.hand.length;
   // LIFE exposure: each of their Avatars beyond our board count can hit LIFE next turn
@@ -306,12 +311,22 @@ const Classic: Brain = {
       for (const a of mainActs(g, me)) {
         if (a.k === 'summon' && botNoSummon(findCard(g, a.uid))) continue; // linkbot item 2
         if (a.k === 'summon' && opening && summons >= 2) continue;
-        // 2026-12-26 (meta test): จอมมาร waits in มิติมืด until 4+ "กองทัพปีศาจ" are there (a POWER 0 boss died at once)
-        if (a.k === 'exile' && /^จอมมาร: return/.test(a.label || '') && P(g, me).exile.filter((x) => x.def.name.includes('กองทัพปีศาจ')).length < 4) continue;
+        // 2026-12-26 (meta test): จอมมาร waits in มิติมืด until 5+ "กองทัพปีศาจ" are there (a POWER 0 boss died at once;
+        // user 2026-12-27: at 5 it also sends 1 card on the field to Hell)
+        if (a.k === 'exile' && /^จอมมาร: return/.test(a.label || '') && P(g, me).exile.filter((x) => x.def.name.includes('กองทัพปีศาจ')).length < 5) continue;
         if (T.pro4 && PLAN && a.k === 'summon') { // user 2026-12-16: GEM-only Avatars and the protection card kept in hand
           const sc = findCard(g, a.uid), nm = sc?.def.name || '';
           if (PLAN.noSummon?.includes(nm)) continue;
           if (PLAN.keepOne?.includes(nm) && P(g, me).hand.filter((h) => h.def.name === nm).length <= 1) continue;
+        }
+        if (T.pro4 && PLAN?.slowUntilHellNames && a.k === 'summon') { // user 2026-12-27: Demon builds its Hell first
+          const nm = findCard(g, a.uid)?.def.name || '';
+          const names = new Set(P(g, me).hell.filter((x) => x.def.type === 'Avatar' && symIs(x, 'นรก')).map((x) => x.def.name));
+          if (names.size < PLAN.slowUntilHellNames && !PLAN.earlySummon?.includes(nm)) continue;
+        }
+        if (T.pro4 && PLAN?.castMinDeck && a.k === 'cast') {
+          const need = PLAN.castMinDeck[findCard(g, a.uid)?.def.name || ''];
+          if (need && P(g, me).deck.length < need) continue;
         }
         if (T.pro4 && PLAN?.holdUntilOppAvatars) { // user 2026-12-16: e.g. เมตตาระยะยาว waits for a board of 3+
           const need = PLAN.holdUntilOppAvatars[findCard(g, a.uid)?.def.name || ''];

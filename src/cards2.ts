@@ -221,13 +221,25 @@ const NEW: Record<string, Fx> = {
       // user 2026-11-23: pay the cost first: choose the 2 Hell cards to banish together (one Confirm), keeping a {นรก} card
       // to take; then "choose a {นรก} card from your Hell to put into your hand"
       const pl = P(g2, p); markOnce(g2, pl, 'lilith');
-      const keepBest = best(pl.hell.filter((x) => symIs(x, 'นรก')), (x) => keepValue(g2, x));
-      const botCost = pl.hell.filter((x) => x !== keepBest).sort((x, y) => keepValue(g2, x) - keepValue(g2, y)).slice(0, 2); // no ask
+      // user 2026-12-27 (Demon guide): take สัญญาเลือด / ประตูนรก / นายนิรยบาล ปฎิรูป first
+      const TAKE = ['สัญญาเลือด', 'ประตูนรก', 'นายนิรยบาล ปฎิรูป'];
+      const takeScore = (x: Card) => keepValue(g2, x) + (TAKE.includes(x.def.name) ? 20 - 5 * TAKE.indexOf(x.def.name) : 0);
+      const keepBest = best(pl.hell.filter((x) => symIs(x, 'นรก')), takeScore);
+      // user 2026-12-27: banish first จอมมาร (back to มิติมืด) and "กองทัพปีศาจ" (fill มิติมืด), then cards that are not a
+      // {นรก} Avatar or whose name is in Hell twice, so the different {นรก} names stay in Hell
+      const costScore = (x: Card) => {
+        if (x.def.name.includes('ไอม์ อางส์')) return -30;
+        if (x.def.name.includes('กองทัพปีศาจ')) return -20;
+        const nar = x.def.type === 'Avatar' && symIs(x, 'นรก');
+        if (!nar || pl.hell.filter((y) => y !== x && y.def.name === x.def.name).length) return -10 + keepValue(g2, x);
+        return keepValue(g2, x);
+      };
+      const botCost = pl.hell.filter((x) => x !== keepBest).sort((x, y) => costScore(x) - costScore(y)).slice(0, 2); // no ask
       const cands = [...pl.hell];
       const title = 'ลิลิธ (cost): choose 2 cards in your Hell to banish, then Confirm';
       const cost = askMany(cands, 2, botCost, { title }) || (humanDecidingB13(g2) ? worstN(cands, 2, (x) => keepValue(g2, x), { title }) : botCost);
       for (const x of cost) toExile(g2, x, { cost: true });
-      const take = pickN(pl.hell.filter((x) => symIs(x, 'นรก')), 1, (x) => keepValue(g2, x), { title: 'ลิลิธ: choose 1 {นรก} card in your Hell to put into your HAND' })[0];
+      const take = pickN(pl.hell.filter((x) => symIs(x, 'นรก')), 1, takeScore, { title: 'ลิลิธ: choose 1 {นรก} card in your Hell to put into your HAND' })[0];
       if (take && pl.hell.includes(take)) { detach(g2, take); pl.hand.push(take); log(g2, `ลิลิธ: ${take.def.name} to hand`); }
     })],
   },
