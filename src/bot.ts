@@ -284,6 +284,11 @@ function scoreAfter(g: Game, me: PID): number {
 const Classic: Brain = {
   main(g, me) {
     let summons = 0;
+    // 2026-12-26 (meta test): "first Main Phase only" setup of จอมมาร ไอม์ อางส์ กูล is always done, even on a passed turn
+    // (from the hand: draw 2; else from the Deck). Real players never skip it.
+    { const sa = mainActs(g, me).filter((a: any) => (a.k === 'hand' || a.k === 'deck') && /^จอมมาร: exile/.test(a.label || ''));
+      const pick = sa.find((a: any) => a.k === 'hand') || sa[0];
+      if (pick) doAct(g, me, pick); }
     // user 2026-11-28: going second against an empty field, pass the first turn and keep the full hand
     if (T.pro3 && !(T.pro4 && PLAN?.style === 'aggro') && g.turn === 2 && g.first !== me && P(g, opp(me)).avatars.length === 0) return;
     const opening = !!T.opening && g.turn <= 2; // pro: the first turn puts down 1-2 Avatars, not the whole hand (one-turn kills)
@@ -301,6 +306,8 @@ const Classic: Brain = {
       for (const a of mainActs(g, me)) {
         if (a.k === 'summon' && botNoSummon(findCard(g, a.uid))) continue; // linkbot item 2
         if (a.k === 'summon' && opening && summons >= 2) continue;
+        // 2026-12-26 (meta test): จอมมาร waits in มิติมืด until 4+ "กองทัพปีศาจ" are there (a POWER 0 boss died at once)
+        if (a.k === 'exile' && /^จอมมาร: return/.test(a.label || '') && P(g, me).exile.filter((x) => x.def.name.includes('กองทัพปีศาจ')).length < 4) continue;
         if (T.pro4 && PLAN && a.k === 'summon') { // user 2026-12-16: GEM-only Avatars and the protection card kept in hand
           const sc = findCard(g, a.uid), nm = sc?.def.name || '';
           if (PLAN.noSummon?.includes(nm)) continue;
