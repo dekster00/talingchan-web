@@ -32,6 +32,9 @@ export const USER_PLANS: Plan[] = [
     noPay: ['จิวท่าย ขุนพลคนเหล็กแห่งง่อก๊ก', 'ซุนกวน ผู้นำพยัคฆ์แห่งง่อก๊ก'],
     payFirst: ['ความกล้าหาญ'],
     keepOne: ['จิวท่าย ขุนพลคนเหล็กแห่งง่อก๊ก'],
+    // user's recorded games 2026-12-27: the bot emptied its hand to 0-1 and had no React left for the big เปรต turn
+    payLast: ['อย่าให้มีครั้งที่ 2', 'หมอมาแล้วววว', 'ชายจากอนาคต', 'อุบัติเหตุ!!!', 'เจ้ากล้าดียังไง', 'ไปเลยมอนตี้'],
+    minHand: 2,
   },
   // user 2026-12-27: Demon Lord (จอมมาร ไอม์ อางส์ กูล + ลิลิธ) guide. Turn 1: send จอมมาร to มิติมืด, play สัญญาเลือด
   // (or กริมฟรีค) and pass; keep the hand until Hell has 4-5 different {นรก} names (ลิลิธ needs them). Always keep ลิลิธ +
@@ -134,7 +137,10 @@ export const USER_PLANS: Plan[] = [
     payFirst: ['โอตะ รุ่นก่อตั้ง', 'แมวดำ สมาชิกลัทธิแห่หัว'],
     noPay: ['เพนกวิ้น ฮัท', 'นักรบ ฮอล', 'เฮือกสุดท้าย'],
     noSummon: ['นักรบ ฮอล'], keepOne: ['นักรบ ฮอล'],
-    slowUntilMyLifeUp: 2, earlySummon: ['แมลงปอมีพิษ', 'วันชัยเปรตรุ่นพ่อ'],
+    // user's recorded games 2026-12-27 (5 wins vs ก๊กแดง): turns 1-5 only Land / ความเจริญ / 1 cheap hitter (แมลงปอมีพิษ,
+    // จ่ามะนาว); วันชัย waits for 2 face-up LIFE, then วันชัย + น้องนาว flip LIFE and เฮือกสุดท้าย chains in one big turn
+    slowUntilMyLifeUp: 2, earlySummon: ['แมลงปอมีพิษ', 'จ่ามะนาวแขนเหล็ก'],
+    alwaysField: ['วันชัย: flip our top LIFE', 'น้องนาว: flip up to 2 LIFE'],
   },
   // user 2026-12-27: มะม่วง guide. Summon ผู้คุมกฎ as fast as possible: it brings ต้นมะม่วง, then the Only #1 มาโกะ to the Magic Zone.
   // Fill the Magic Zone with มะม่วง (4-5 names), then มาโกะ comes out and keeps bringing มะม่วง: late-game, a thick board.

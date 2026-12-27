@@ -305,6 +305,10 @@ const Classic: Brain = {
       // v14 features item 2: form every คู่หู / [Link] pair that is available (greedy)
       const la = linkActs(g, me);
       if (la.length) { doAct(g, me, la[0]); continue; }
+      if (T.pro4 && PLAN?.alwaysField && flippedLife(P(g, me)) < 4) { // (stops at 4 face up) user games 2026-12-27 (เปรต): วันชัย / น้องนาว flip our own LIFE every turn they can
+        const fa = mainActs(g, me).find((a) => a.k === 'field' && PLAN!.alwaysField!.some((x) => (a.label || '').startsWith(x)));
+        if (fa && doAct(g, me, fa)) continue;
+      }
       newDecision();
       // fair look-ahead: each move is judged over a few guesses of the hidden cards (the same guesses for every move)
       const dec = lookSeed, ns = T.fair ? Math.max(1, T.samples || 1) : 1;
@@ -339,6 +343,8 @@ const Classic: Brain = {
           const r = PLAN.paidOnlyWhenNoneOnField;
           if (r.cards.includes(findCard(g, a.uid)?.def.name || '') && P(g, me).avatars.some((x) => x.def.name.includes(r.tag))) continue;
         }
+        if (T.pro4 && PLAN?.minHand && (a.k === 'summon' || a.k === 'cast') && P(g, me).hand.length <= PLAN.minHand
+          && P(g, me).hand.some((h) => isReactCard(h) && h.uid !== a.uid) && !isKey(findCard(g, a.uid)!)) continue; // user games 2026-12-27: keep a React back
         if (T.pro4 && PLAN?.castMinDeck && a.k === 'cast') {
           const need = PLAN.castMinDeck[findCard(g, a.uid)?.def.name || ''];
           if (need && P(g, me).deck.length < need) continue;
