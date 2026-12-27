@@ -35,6 +35,8 @@ export const USER_PLANS: Plan[] = [
     // user's recorded games 2026-12-27: the bot emptied its hand to 0-1 and had no React left for the big เปรต turn
     payLast: ['อย่าให้มีครั้งที่ 2', 'หมอมาแล้วววว', 'ชายจากอนาคต', 'อุบัติเหตุ!!!', 'เจ้ากล้าดียังไง', 'ไปเลยมอนตี้'],
     minHand: 2,
+    // user 2026-12-27: "I always keep จิวท่าย in my hand" (it saves a ขุนพล from removal); never summon it, not even from the ship
+    noSummon: ['จิวท่าย ขุนพลคนเหล็กแห่งง่อก๊ก'], effectNoSummon: ['จิวท่าย ขุนพลคนเหล็กแห่งง่อก๊ก'],
   },
   // user 2026-12-27: Demon Lord (จอมมาร ไอม์ อางส์ กูล + ลิลิธ) guide. Turn 1: send จอมมาร to มิติมืด, play สัญญาเลือด
   // (or กริมฟรีค) and pass; keep the hand until Hell has 4-5 different {นรก} names (ลิลิธ needs them). Always keep ลิลิธ +

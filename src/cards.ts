@@ -279,8 +279,10 @@ export function pickGemExact(g: Game, p: PID, n: number, forCard: Card, botPlan:
   return pay;
 }
 /** An optional ("... ได้") effect: the human is asked (pick the card = yes, Skip = no); the bot uses want. */
+/** Bot hook (bot.ts): a deck plan may refuse an optional effect, e.g. "summon X" (user 2026-12-27: keep จิวท่าย in hand). */
+export const BOT_MAY: { fn: ((c: Card, title: string) => boolean | null) | null } = { fn: null };
 export function mayDo(g: Game, c: Card, title: string, want: boolean): boolean {
-  if (!humanDeciding(g)) return want;
+  if (!humanDeciding(g)) { const b = BOT_MAY.fn ? BOT_MAY.fn(c, title) : null; return b === null ? want : b; }
   return askPick([c], want ? c : null, { optional: true, title: `${c.def.name}: ${title}?` }) !== null;
 }
 /** เลือกปฏิบัติ: the human picks a mode by label; the bot's choice is dflt. */

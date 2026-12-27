@@ -8,7 +8,7 @@ import {
   flippedLife, critical, castMagic, keepValue, findCard, toExile, hasKw, helpersFor, colorsEn, shieldOptions, useShield, reactCands, battleActs,
   linkActs, buffActs, applyBuff, isConstruct, rand, quiet, withDecider, costOf, isAvatarDef, setPayBias,
 } from './engine.ts';
-import { value } from './cards.ts';
+import { value, BOT_MAY } from './cards.ts';
 import { PLANS, type Plan } from './bot_plans.ts';
 import { USER_PLANS } from './bot_plans_user.ts';
 
@@ -76,6 +76,8 @@ function hellDeck(g: Game, me: PID): boolean { return allMine(g, me).some((c) =>
 const ALL_PLANS: Plan[] = [...USER_PLANS, ...PLANS.filter((p) => !USER_PLANS.some((u) => u.id === p.id))];
 let PLAN: Plan | null = null;
 let PLAN_KEYS = new Set<string>();
+// user 2026-12-27: plan.effectNoSummon - an optional "summon X" from a card effect is refused (X goes to the hand instead)
+BOT_MAY.fn = (c, title) => (T.pro4 && PLAN?.effectNoSummon?.some((n) => title === 'summon ' + n) ? false : null);
 function planFor(g: Game, me: PID): Plan | null {
   const names = new Set(allMine(g, me).map((c) => c.def.name));
   let best: Plan | null = null, bestR = 0;
