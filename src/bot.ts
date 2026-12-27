@@ -294,6 +294,10 @@ const Classic: Brain = {
     { const sa = mainActs(g, me).filter((a: any) => (a.k === 'hand' || a.k === 'deck') && /^จอมมาร: exile/.test(a.label || ''));
       const pick = sa.find((a: any) => a.k === 'hand') || sa[0];
       if (pick) doAct(g, me, pick); }
+    // user 2026-12-27 (เพนกวิ้น ฮัท, every deck): board wiped and เพนกวิ้น ฮัท in hand: play nothing and let the opponent hit
+    // LIFE to fill the hand (it saves the last hit); at 7+ cards play anyway (or cards are thrown away)
+    if (T.pro4 && P(g, me).avatars.length === 0 && P(g, opp(me)).avatars.length > 0 && P(g, me).hand.length < 7
+      && P(g, me).hand.some((c) => c.def.name === 'เพนกวิ้น ฮัท')) return;
     // user 2026-11-28: going second against an empty field, pass the first turn and keep the full hand
     if (T.pro3 && !(T.pro4 && PLAN?.style === 'aggro') && g.turn === 2 && g.first !== me && P(g, opp(me)).avatars.length === 0) return;
     const opening = !!T.opening && g.turn <= 2; // pro: the first turn puts down 1-2 Avatars, not the whole hand (one-turn kills)
@@ -323,6 +327,11 @@ const Classic: Brain = {
           const nm = findCard(g, a.uid)?.def.name || '';
           const names = new Set(P(g, me).hell.filter((x) => x.def.type === 'Avatar' && symIs(x, 'นรก')).map((x) => x.def.name));
           if (names.size < PLAN.slowUntilHellNames && !PLAN.earlySummon?.includes(nm)) continue;
+        }
+        if (T.pro4 && PLAN?.maxAvatars && a.k === 'summon' && P(g, me).avatars.length >= PLAN.maxAvatars && !isKey(findCard(g, a.uid)!)) continue;
+        if (T.pro4 && PLAN?.summonWhenHellNames && a.k === 'summon') {
+          const rule = PLAN.summonWhenHellNames[findCard(g, a.uid)?.def.name || ''];
+          if (rule && new Set(P(g, me).hell.filter((x) => x.def.type === 'Avatar' && x.def.name.includes(rule[0])).map((x) => x.def.name)).size < rule[1]) continue;
         }
         if (T.pro4 && PLAN?.castMinDeck && a.k === 'cast') {
           const need = PLAN.castMinDeck[findCard(g, a.uid)?.def.name || ''];

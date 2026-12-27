@@ -14,6 +14,8 @@ export interface Plan {
   keepOne?: string[]; // the last copy in hand stays in hand (a protection card)
   stayHome?: string[]; // does not attack (stands guard) until the opponent has 3+ LIFE up
   slowUntilHellNames?: number; earlySummon?: string[]; // user 2026-12-27 (Demon): summon only earlySummon until Hell has N different {นรก} Avatar names
+  maxAvatars?: number; // user 2026-12-27 (เทพแดง): no board spam: no more Avatars than this (key cards may still come)
+  summonWhenHellNames?: Record<string, [string, number]>; // a card waits until Hell has N different Avatar names containing the text
   castMinDeck?: Record<string, number>; // a card is not cast when the Deck has fewer cards (สัญญาเลือด stops near the end)
 }
 export const PLANS: Plan[] = [

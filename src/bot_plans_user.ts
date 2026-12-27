@@ -50,4 +50,44 @@ export const USER_PLANS: Plan[] = [
     slowUntilHellNames: 4, earlySummon: ['กองทัพปีศาจ กริมฟรีค'],
     castMinDeck: { 'สัญญาเลือด': 20 },
   },
+  // user 2026-12-27: เทพแดง (เมียพระอิศวร) guide. Cores: พระอิศวร ผู้เมตตา (Cost 10, paid 4+4+2 with วีลแชร์ / นางลักษมี /
+  // ทำไมถึงเอาแต่ดูละครับ and พระอินทร์ / พระนารายณ์; it brings พระนารายณ์ ผู้คุ้มครอง and destroys the best card) and
+  // เมียพระอิศวร (draw 3). พระอินทร์ ผู้ช่วยเหลือ finds them. Without them play slow: one พระนารายณ์ to clear, no spam,
+  // take LIFE hits for cards, swing back when LIFE is nearly gone.
+  {
+    id: 'tep_red_user', style: 'control',
+    keys: ['พระอิศวร ผู้เมตตา', 'เมียพระอิศวร', 'พระอินทร์ ผู้ช่วยเหลือ', 'พระนารายณ์ ผู้คุ้มครอง'],
+    protect: ['พระอิศวร ผู้เมตตา', 'พระนารายณ์ ผู้คุ้มครอง'],
+    payFirst: ['พระอิศวร วีลแชร์', 'นางลักษมี', 'ทำไมถึงเอาแต่ดูละครับ ?!'],
+    paySecond: ['พระอินทร์ เทพขยัน', 'พระนารายณ์'],
+    noPay: ['พระอิศวร ผู้เมตตา', 'เมียพระอิศวร'],
+    noSummon: ['นางลักษมี', 'พระอิศวร วีลแชร์'],
+    maxAvatars: 2,
+  },
+  // user 2026-12-27: ยักษ์ (ทศกัณฐ์) guide. Core พญายักษ์ ทศกัณฐ์ (summon it as often as possible; เลือกมันสำหรับพวก จน
+  // fetches it); อาเมอร์ ทศกัณฐ์ is played (not paid), pulls a power-3 Avatar or ทศกัณฐ์; pay GEM with วีรชนชีวภาพ.
+  // พิเภก recycles + draws; นางมณโฑ revives after a wipe; มณโฑ ราชินี sacrifices for a POWER 5 ยักษ์ (+2 = 7).
+  // Aggro: fill the board, attack fast; ความกล้าหาญ / น้ำซุป for bigger Avatars; แอสการ์ด + นนทก นิ้วเพชร combo.
+  {
+    id: 'yak_user', style: 'aggro',
+    keys: ['พญายักษ์ ทศกัณฐ์', 'อาเมอร์ ทศกัณท์', 'พิเภก', 'นางมณโฑ'],
+    protect: ['พญายักษ์ ทศกัณฐ์'],
+    payFirst: ['วีรชนชีวภาพ'], noSummon: ['วีรชนชีวภาพ'],
+    noPay: ['พญายักษ์ ทศกัณฐ์', 'อาเมอร์ ทศกัณท์'],
+    payLast: ['เลือกมันสำหรับพวก จน !!!'],
+  },
+  // user 2026-12-27: ไมเกรน guide. Summon หุ่นนักรบผู้กล้า ไมเกรน (finds a weapon) and equip the sword (อีโบล่า ซอร์ด) /
+  // shield (ไบโพล่า ชิลด์); 1-2 big Avatars (8-11 POWER), not a wide board. Few Avatars: Magic may pay GEM, React Magic
+  // kept. โพสโดรมไมเกรน is the 2nd wave. คริติคอล ไมเกรน comes once Hell has 3+ different ไมเกรน names.
+  {
+    id: 'migraine_user', style: 'mid',
+    keys: ['หุ่นนักรบผู้กล้า ไมเกรน', 'ราชันย์หุ่นนักรบผู้กล้า : คริติคอล ไมเกรน', 'หุ่นนักรบผู้กล้า : โพสโดรมไมเกรน', 'อาวุธหุ่นนักรบผู้กล้า "อีโบล่า ซอร์ด"'],
+    protect: ['หุ่นนักรบผู้กล้า ไมเกรน', 'ราชันย์หุ่นนักรบผู้กล้า : คริติคอล ไมเกรน'],
+    payFirst: ['ยานเกราะผู้กล้า : ไดบาเรีย', 'ภาคีสะพานเหล็ก'], noSummon: ['ยานเกราะผู้กล้า : ไดบาเรีย'],
+    noPay: ['หุ่นนักรบผู้กล้า ไมเกรน', 'อาวุธหุ่นนักรบผู้กล้า "อีโบล่า ซอร์ด"', 'อาวุธหุ่นนักรบผู้กล้า " ไบโพล่า ชิลด์ "'],
+    payLast: ['อย่าให้มีครั้งที่ 2', 'ชายจากอนาคต', 'หมอมาแล้วววว', 'เจ้ากล้าดียังไง'],
+    keepOne: ['หุ่นนักรบผู้กล้า : โพสโดรมไมเกรน'],
+    summonWhenHellNames: { 'ราชันย์หุ่นนักรบผู้กล้า : คริติคอล ไมเกรน': ['ไมเกรน', 3] },
+    maxAvatars: 2,
+  },
 ];
