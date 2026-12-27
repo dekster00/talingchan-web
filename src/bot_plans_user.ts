@@ -52,7 +52,9 @@ export const USER_PLANS: Plan[] = [
     noPay: ['ลิลิธ ปีศาจสาวตนแรก', 'ประตูนรก'],
     payLast: ['สัญญาเลือด'],
     keepOne: ['ลิลิธ ปีศาจสาวตนแรก'],
-    slowUntilHellNames: 4, earlySummon: ['กองทัพปีศาจ กริมฟรีค'],
+    // user's 6 recorded games vs ก๊กแดง 2026-12-27 (5 wins): กริมฟรีค and อูเบล come down on turns 1-4 and attack the ship and
+    // ขุนพล every turn; พญายม (its own summon act) by turn 4; ลิลิธ still waits
+    slowUntilHellNames: 4, earlySummon: ['กองทัพปีศาจ กริมฟรีค', 'กองทัพปีศาจ อูเบล', 'หัวหน้านายนิรยบาล พญายม'],
     castMinDeck: { 'สัญญาเลือด': 20 },
   },
   // user 2026-12-27: เทพแดง (เมียพระอิศวร) guide. Cores: พระอิศวร ผู้เมตตา (Cost 10, paid 4+4+2 with วีลแชร์ / นางลักษมี /
