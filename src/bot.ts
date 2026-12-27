@@ -333,6 +333,12 @@ const Classic: Brain = {
           const rule = PLAN.summonWhenHellNames[findCard(g, a.uid)?.def.name || ''];
           if (rule && new Set(P(g, me).hell.filter((x) => x.def.type === 'Avatar' && x.def.name.includes(rule[0])).map((x) => x.def.name)).size < rule[1]) continue;
         }
+        if (T.pro4 && PLAN?.slowUntilMyLifeUp && a.k === 'summon' && flippedLife(P(g, me)) < PLAN.slowUntilMyLifeUp
+          && !PLAN.earlySummon?.includes(findCard(g, a.uid)?.def.name || '')) continue;
+        if (T.pro4 && PLAN?.paidOnlyWhenNoneOnField && a.k === 'summon') {
+          const r = PLAN.paidOnlyWhenNoneOnField;
+          if (r.cards.includes(findCard(g, a.uid)?.def.name || '') && P(g, me).avatars.some((x) => x.def.name.includes(r.tag))) continue;
+        }
         if (T.pro4 && PLAN?.castMinDeck && a.k === 'cast') {
           const need = PLAN.castMinDeck[findCard(g, a.uid)?.def.name || ''];
           if (need && P(g, me).deck.length < need) continue;
@@ -409,6 +415,10 @@ const Classic: Brain = {
       }
       const atts = P(g, me).avatars.filter((a) => canAttack(g, me, a));
       if (atts.length === 0) break;
+      if (T.pro4 && PLAN?.attackMinHand && flippedLife(P(g, opp(me))) < 4) { // user 2026-12-27: เซอร์นัท attacks with a full hand
+        const h = P(g, me).hand, need = PLAN.attackMinHand - (h.some((c) => isReactCard(c)) ? 1 : 0);
+        if (h.length < need) break;
+      }
       // pick the single best (attacker, target) by look-ahead, or stop
       newDecision();
       // 2026-11-26 (user: "make bot harder"): Hard judges each attack over several guesses of the hidden cards too

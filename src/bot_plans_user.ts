@@ -90,4 +90,74 @@ export const USER_PLANS: Plan[] = [
     summonWhenHellNames: { 'ราชันย์หุ่นนักรบผู้กล้า : คริติคอล ไมเกรน': ['ไมเกรน', 3] },
     maxAvatars: 2,
   },
+  // user 2026-12-27: เซอร์นัท guide. Find เซอร์นัท ผู้นำ + เซอร์นัท ดาบแห่งแสงอรุณ (เลือกมันสำหรับพวก จน for ดาบแห่งแสงอรุณ),
+  // pay with มีมมิ and put มีมมิ on เซอร์นัท from Hell (7 POWER). Stand these 2 on the board; attack only with 6-7 cards in
+  // hand (5 with a React); wear ไอ้นัท - คนบ้าจั่ว or ขวานทอง to draw when attacking. Slow but always a full hand.
+  {
+    id: 'nut_user', style: 'control',
+    keys: ['เซอร์นัท ผู้นำแห่งอัศวินตลิ่งชัน', 'เซอร์นัท ดาบแห่งแสงอรุณ', 'มีมมิ นักเรียนดีเด่น', 'ไอ้นัท - คนบ้าจั่ว'],
+    protect: ['เซอร์นัท ผู้นำแห่งอัศวินตลิ่งชัน', 'เซอร์นัท ดาบแห่งแสงอรุณ'],
+    payFirst: ['มีมมิ นักเรียนดีเด่น'], noSummon: ['มีมมิ นักเรียนดีเด่น'],
+    noPay: ['เซอร์นัท ผู้นำแห่งอัศวินตลิ่งชัน', 'เซอร์นัท ดาบแห่งแสงอรุณ'],
+    payLast: ['เลือกมันสำหรับพวก จน !!!', 'ขวานทอง'],
+    attackMinHand: 6,
+  },
+  // user 2026-12-27: นินจา guide. Keys นินจาไร้นาม (free), ชิโยเมะ (swap in: opponent POWER down), ฟูมะ (swap in: +3, hits,
+  // leaves at End Phase so it can't be attacked, comes back). GEM is paid only for the first ninja; ฟูมะ is never paid
+  // (no effect, no escape). Swap ฮันโซ / ฟูมะ / ชิโยเมะ in and out for waves; ทรายดูด + ชิโยเมะ kills; 1-2-2 refills.
+  {
+    id: 'ninja_user', style: 'aggro',
+    keys: ['นินจาไร้นาม', 'ชิโยเมะ นินจาสาว', 'ฟูมะ นินจาแห่งสายลม', 'ฮันโซ นินจาในตำนาน'],
+    noSummon: ['ฟูมะ นินจาแห่งสายลม'],
+    noPay: ['ฟูมะ นินจาแห่งสายลม', 'ชิโยเมะ นินจาสาว', 'นินจาไร้นาม', 'ฮันโซ นินจาในตำนาน'],
+    payFirst: ['คนรวย'],
+    paidOnlyWhenNoneOnField: { cards: ['ชิโยเมะ นินจาสาว', 'ฮันโซ นินจาในตำนาน', 'โกเอมอน นินจาจอมโจร'], tag: 'นินจา' },
+  },
+  // user 2026-12-27: อัศวินโต๊ะกลม guide. อาเธอร์ (only 2) sends เอกซ์คาลิเบอร์ + a sword to Hell and summons กาเวน
+  // (โล่มนุษย์, 6 POWER), then เอกซ์คาลิเบอร์ goes on อาเธอร์ (7, hard to kill); then small knights. Without อาเธอร์ (Cost 7, no
+  // เลือกจน): เบดิเวียร์ puts a knight (อาเธอร์ if in Hell) on top of the Deck, then ลานเซลอต / อวาลอน summon it (often กาเวน).
+  // Sword to Hell first: อาลอนไดร์ท (+1).
+  {
+    id: 'knight_user', style: 'mid',
+    keys: ['อาเธอร์ ราชาแห่งอัศวินโต๊ะกลม', 'กาเวน อัศวินโต๊ะกลมแห่งแสงอาทิตย์', 'เบดิเวียร์ อัศวินโต๊ะกลมแห่งความภักดี', 'ลานเซลอต อัศวินโต๊ะกลมแห่งการปฏิวัติ'],
+    protect: ['อาเธอร์ ราชาแห่งอัศวินโต๊ะกลม', 'กาเวน อัศวินโต๊ะกลมแห่งแสงอาทิตย์'],
+    payFirst: ['คนเช็ดโต๊ะอัศวินโต๊ะกลม', 'ทริสทัน อัศวินโต๊ะกลมแห่งความแม่นยำ'],
+    noPay: ['อาเธอร์ ราชาแห่งอัศวินโต๊ะกลม', 'ดาบศักดิ์สิทธิ์ เอกซ์คาลิเบอร์', 'อาณาจักรแห่งเกียรติภูมิ อวาลอน'],
+  },
+  // user 2026-12-27: โคตรเด็กเปรต guide. Don't play early: let the opponent flip 2-3 of our LIFE (แมลงปอมีพิษ may come early to
+  // clear). วันชัย flips our own LIFE; วันชัย and ปื้ด grow with face-up LIFE (up to 10). น้องนาว flips 2 more for a big turn,
+  // เฮือกสุดท้าย draws 4. Weak to a sudden kill, so keep เพนกวิ้น ฮัท and นักรบ ฮอล in hand as the last walls. โรงบาล finds GEM.
+  {
+    id: 'pret_user', style: 'control',
+    keys: ['วันชัยเปรตรุ่นพ่อ', 'ปื้ด เด็กเปรต', 'น้องนาว ชู้วันชัย', 'นักรบ ฮอล'],
+    protect: ['วันชัยเปรตรุ่นพ่อ', 'ปื้ด เด็กเปรต'],
+    payFirst: ['โอตะ รุ่นก่อตั้ง', 'แมวดำ สมาชิกลัทธิแห่หัว'],
+    noPay: ['เพนกวิ้น ฮัท', 'นักรบ ฮอล', 'เฮือกสุดท้าย'],
+    noSummon: ['นักรบ ฮอล'], keepOne: ['นักรบ ฮอล'],
+    slowUntilMyLifeUp: 2, earlySummon: ['แมลงปอมีพิษ', 'วันชัยเปรตรุ่นพ่อ'],
+  },
+  // user 2026-12-27: มะม่วง guide. Summon ผู้คุมกฎ as fast as possible: it brings ต้นมะม่วง, then the Only #1 มาโกะ to the Magic Zone.
+  // Fill the Magic Zone with มะม่วง (4-5 names), then มาโกะ comes out and keeps bringing มะม่วง: late-game, a thick board.
+  // นักยุทธศาสตร์ revives ต้นมะม่วง; แมลงปอแจ็ค finds a Land; ไปคุยกับรากมะม่วง (sacrifice one of ours) kills a key card (vs ง่อก๊ก: the ship).
+  {
+    id: 'mango_user', style: 'mid',
+    keys: ['ผู้คุมกฎแห่งภาคีมะม่วง', 'ต้นมะม่วง', 'มาโกะ มารดาแห่งภาคีมะม่วง', 'นักยุทธศาสตร์แห่งภาคีมะม่วง'],
+    protect: ['ผู้คุมกฎแห่งภาคีมะม่วง'],
+    payFirst: ['วีรชนชีวภาพ'], noSummon: ['วีรชนชีวภาพ'],
+    noPay: ['ผู้คุมกฎแห่งภาคีมะม่วง', 'มาโกะ มารดาแห่งภาคีมะม่วง', 'ไปคุยกับรากมะม่วง'],
+    payLast: ['เลือกมันสำหรับพวก จน !!!'],
+  },
+  // user 2026-12-27 (user knows this deck least): โพลีกอน guide. ลูเซีย puts โฮคุ on top of the Deck, โซน่า reveals it and
+  // summons it free; the โฮคุ + โซน่า pair destroys the strongest opponent Avatar and all attacks must go to โฮคุ. โซน่า stays
+  // back and taps to draw. Discard มามิ (Ecycle / บัมเบิ้ลแบงค์) to the Magic Zone: +1 to every 2-symbol Avatar.
+  // ลาพิเน่ = GEM 3; ลบประวัติ empties the opponent's Hell plan.
+  {
+    id: 'polygon_user', style: 'mid',
+    keys: ['ลูเซีย โพลีกอน', 'โซน่า โพลีกอน', 'โฮคุ โพลีกอน', 'มามิ สิ่งมีชีวิตปริศนาระดับถั่วๆ'],
+    protect: ['โฮคุ โพลีกอน', 'โซน่า โพลีกอน'],
+    payFirst: ['ลาพิเน่ โพลีกอน', 'นายนิรยบาล ปฎิรูป', 'โอตะ รุ่นก่อตั้ง'],
+    noPay: ['ลูเซีย โพลีกอน', 'โฮคุ โพลีกอน', 'โซน่า โพลีกอน'],
+    noSummon: ['มามิ สิ่งมีชีวิตปริศนาระดับถั่วๆ'],
+    stayHome: ['โซน่า โพลีกอน'],
+  },
 ];

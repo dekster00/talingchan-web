@@ -16,7 +16,10 @@ export interface Plan {
   slowUntilHellNames?: number; earlySummon?: string[]; // user 2026-12-27 (Demon): summon only earlySummon until Hell has N different {นรก} Avatar names
   maxAvatars?: number; // user 2026-12-27 (เทพแดง): no board spam: no more Avatars than this (key cards may still come)
   summonWhenHellNames?: Record<string, [string, number]>; // a card waits until Hell has N different Avatar names containing the text
-  castMinDeck?: Record<string, number>; // a card is not cast when the Deck has fewer cards (สัญญาเลือด stops near the end)
+  castMinDeck?: Record<string, number>;
+  attackMinHand?: number; // user 2026-12-27 (เซอร์นัท): attack only with this many cards in hand (one less with a React card), or near the kill
+  slowUntilMyLifeUp?: number; // user 2026-12-27 (เด็กเปรต): summon only earlySummon until this many of our LIFE are face up
+  paidOnlyWhenNoneOnField?: { cards: string[]; tag: string }; // user 2026-12-27 (นินจา): these are paid for only when no "tag" Avatar is on our field (else they swap in from the hand) // a card is not cast when the Deck has fewer cards (สัญญาเลือด stops near the end)
 }
 export const PLANS: Plan[] = [
   {"id": "c01_2", "style": "mid", "keys": ["หนุมาน วานรวายุ", "นิลพัท วานรสีกาฬ", "ยายทองวานรจอมหักกระดูก", "มือปืนนคร ชานน"]},
