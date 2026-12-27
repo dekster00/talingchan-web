@@ -796,7 +796,7 @@ const NEW: Record<string, Fx> = {
     },
   },
   'ทำไมถึงเอาแต่ดูละครับ ?!': {
-    keep: 3, gemAs: (g, c, s) => (s && isA(s) && LINKERS.includes(s.def.name) ? 4 : c.def.gem),
+    keep: 3, gemAs: (g, c, s) => (s && isA(s) && (LINKERS.includes(s.def.name) || /\[link\s+[^\]]+\]/i.test(cardTextE(s))) ? 4 : c.def.gem), // user 2026-12-27: any Avatar whose text has a [Link <name>] ability (พระอิศวร / พระนารายณ์ ...)
     react: {
       on: ['attack'], can: (g, p, c, ev) => ev.actor !== p && P(g, p).avatars.some((a) => isLinked(g, a)),
       want: (g, p, c, ev) => { const t = best(P(g, p).avatars.filter((a) => isLinked(g, a)), (a) => power(g, a)); return !!t && power(g, t) + 3 > power(g, ev.source!) && (ev.target === null || power(g, ev.target!) <= power(g, ev.source!)); },
