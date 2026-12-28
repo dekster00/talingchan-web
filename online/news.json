@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-12-28",
+   "title": "PC bot update · อัปเดตบอท PC",
+   "lines": [
+    "PC: the ก๊กแดง (Sun Quan) bot now attacks with กำเหลง instead of keeping it home to guard the ship. · PC: บอทก๊กแดง (ซุนกวน) ให้กำเหลงโจมตีแล้ว ไม่เฝ้าเรืออย่างเดียว"
+   ]
+  },
+  {
    "date": "2026-12-27",
    "title": "Card fix, smarter bots · แก้การ์ด บอทฉลาดขึ้น",
    "lines": [
