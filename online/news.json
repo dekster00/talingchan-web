@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2026-12-30",
+   "title": "Card fix · แก้การ์ด",
+   "lines": [
+    "หมอมาแล้วววว now saves Avatars only; use ช่างมาแล้วววว to save a Construct. · หมอมาแล้วววว ป้องกันได้เฉพาะ Avatar แล้ว ถ้าจะกัน Construct ให้ใช้ ช่างมาแล้วววว"
+   ]
+  },
+  {
    "date": "2026-12-28",
    "title": "PC bot update · อัปเดตบอท PC",
    "lines": [

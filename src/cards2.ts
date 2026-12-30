@@ -578,7 +578,7 @@ const NEW: Record<string, Fx> = {
   'หมอมาแล้วววว': {
     keep: 5,
     react: {
-      on: ['destroy'], can: (g, p, c, ev) => !!ev.source && ev.source.ctrl === p,
+      on: ['destroy'], can: (g, p, c, ev) => !!ev.source && ev.source.ctrl === p && ev.source.def.type !== 'Construct', // user 2026-12-30: Avatars only (ช่างมาแล้วววว saves a Construct)
       want: (g, p, c, ev) => value(g, ev.source!) >= 5,
       resolve: cancel,
     },
