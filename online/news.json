@@ -2,6 +2,13 @@
  "_help": "Home ticker + NEWS list. Newest first. Add one entry per shipped update: {date, title, lines}. Send changes to the Online thread (it pushes the online-server branch; the server re-reads this file from GitHub every 5 minutes, no redeploy needed).",
  "updates": [
   {
+   "date": "2027-01-02",
+   "title": "Rule fix: Construct ties · แก้กติกา Construct",
+   "lines": [
+    "Attacking a Construct with equal POWER now does nothing. Your Avatar needs more POWER than the Construct to destroy it. · โจมตี Construct ด้วย POWER เท่ากันจะไม่มีการ์ดใบไหนลงนรก ต้องมี POWER มากกว่า Construct ถึงจะทำลายได้"
+   ]
+  },
+  {
    "date": "2026-12-30",
    "title": "Card fix · แก้การ์ด",
    "lines": [

@@ -256,7 +256,7 @@ function quickBattle(g: Game, me: PID) {
       let bt: Card | null = null, bv = 0;
       for (const t of ts as Card[]) {
         const [pa, pt] = estBattle(g, att, t);
-        const v = pa > pt ? value(g, t) : pa === pt ? value(g, t) - value(g, att) : -1;
+        const v = pa > pt ? value(g, t) : pa === pt && !isConstruct(t) ? value(g, t) - value(g, att) : -1; // 2027-01-02: a tie with a Construct does nothing
         if (v > bv) { bv = v; bt = t; }
       }
       if (bt) { attack(g, me, att, bt); done = true; break; }

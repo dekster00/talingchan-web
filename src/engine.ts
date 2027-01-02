@@ -1656,6 +1656,7 @@ function attackBody(g: Game, p: PID, att: Card, target: Card | null, unite: Card
       try {
         if (pa > pt || (pa === pt && tieAtt && !tieDef)) killed(g, att, target, p);
         else if (pt > pa || (pa === pt && tieDef && !tieAtt)) killed(g, target, att, o);
+        else if (isConstruct(target)) log(g, `${att.def.name} and ${target.def.name} have equal POWER: nothing is destroyed`); // user 2027-01-02: an Avatar needs MORE POWER to destroy a Construct; a tie sends neither to Hell
         else { destroy(g, target, p); destroy(g, att, o); }
       } finally { FIGHT--; }
     }
